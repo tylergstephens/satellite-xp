@@ -109,13 +109,13 @@ const ICON=i=>'https://oldschool.runescape.wiki/images/'+(i===-2?'Watch':(i<0?'S
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 let rows=[];
 const LS='satxp_live_v1';
-const PER=[['today','Today',0,86400],['day','Day',86400,86400],['week','Week',604800,604800],['month','Month',2592000,2592000],['year','Year',31536000,31536000],['all','All Time',0,31536000]];
+const PER=[['today','Today',0,86400],['day','Day',86400,86400],['week','Week',604800,604800],['month','Month',2678400,2678400],['year','Year',31536000,31536000],['all','All Time',0,31536000]];
 const RAIDS=['chambers_of_xeric','chambers_of_xeric_challenge_mode','theatre_of_blood','theatre_of_blood_hard_mode','tombs_of_amascut','tombs_of_amascut_expert','the_fractured_archive'];
 const NM={chambers_of_xeric_challenge_mode:'Chambers of Xeric (CM)',theatre_of_blood_hard_mode:'Theatre of Blood (Hard)',tombs_of_amascut_expert:'Tombs of Amascut (Expert)',kreearra:"Kree'arra",kril_tsutsaroth:"K'ril Tsutsaroth",vetion:"Vet'ion",tzkal_zuk:'TzKal-Zuk',tztok_jad:'TzTok-Jad',phosanis_nightmare:"Phosani's Nightmare",dagannoth_prime:'Dagannoth Prime',thermonuclear_smoke_devil:'Thermonuclear Smoke Devil'};
 const BI={kreearra:"Kree'arra_icon.png",kril_tsutsaroth:"K'ril_Tsutsaroth_icon.png",tzkal_zuk:'TzKal-Zuk_icon.png',nightmare:'The_Nightmare_icon.png',vetion:"Vet'ion_icon.png",tztok_jad:'TzTok-Jad_icon.png',the_gauntlet:'Youngllef.png',brutus:'Brutus_Boss_icon.png',spindel:'Venenatis_spiderling.png',artio:'Callisto_cub.png',mimic:'The_Mimic_icon.png',the_corrupted_gauntlet:'Youngllef.png',tombs_of_amascut:"Tumeken's_guardian.png",barrows_chests:'Barrows_Brothers_icon.png',phosanis_nightmare:'The_Nightmare_icon.png',theatre_of_blood:"Lil'_Zik.png",theatre_of_blood_hard_mode:"Lil'_Zik.png",chambers_of_xeric:'Olmlet.png',calvarion:"Vet'ion_icon.png",tombs_of_amascut_expert:'Tombs_of_Amascut_-_Expert_Mode_icon.png',thermonuclear_smoke_devil:'Thermonuclear_smoke_devil_icon.png',lunar_chests:'Moon_key.png'};
 const BICON=k=>'https://oldschool.runescape.wiki/images/'+(BI[k]||k.split('_').map((w,j)=>j&&(w==='of'||w==='the')?w:cap(w)).join('_')+'_icon.png');
-const RW=[['Day',86400],['Week',604800],['Month',2592000],['Year',31536000]];
-let period='week',view='track',skill=-1,live='pending',liveMsg='',REC=null,wom=null,G={},busy={},histEnd=0;
+const RW=[['Day',86400],['Week',604800],['Month',2678400],['Year',31536000]];
+let win=null,period='week',view='track',skill=-1,live='pending',liveMsg='',REC=null,wom=null,G={},busy={},histEnd=0;
 const XPT=[0];for(let l=1,p=0;l<126;l++){p+=Math.floor(l+300*Math.pow(2,l/7));XPT.push(Math.floor(p/4))}
 const vlvl=x=>{let l=1;while(l<126&&XPT[l]<=x)l++;return l};
 const lvl=x=>Math.min(99,vlvl(x));
@@ -132,16 +132,16 @@ function merge(extra){const m=new Map(rows.map(r=>[r[0],r]));for(const r of extr
 function etMidnight(){const now=new Date(),p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now))p[x.type]=+x.value;
   const wall=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second),off=Math.round((wall-now.getTime())/60000)*60000;return (Date.UTC(p.year,p.month-1,p.day)-off)/1000}
 const P=()=>PER.find(p=>p[0]===period);
-function cutoff(){if(period==='today')return etMidnight();if(period==='all')return rows.length?rows[0][0]:0;return Date.now()/1000-P()[2]}
+function cutoff(){if(win)return win.s;if(period==='today')return etMidnight();if(period==='all')return rows.length?rows[0][0]:0;return Date.now()/1000-P()[2]}
 function base(cut){let b=null;for(const r of rows){if(r[0]<=cut)b=r;else break}return b||rows[0]}
 function green(g,max){if(g<0)return'neg';if(!g)return'z';const f=Math.min(1,Math.log10(g+1)/Math.log10(max+1));return 'g" style="color:hsl(110,100%,'+(36+f*14)+'%)'}
 function records(){const n=rows.length,T=rows.map(r=>r[0]),out=RW.map(()=>[]);
   for(let s=-1;s<SK.length;s++){const V=rows.map(r=>val(r,s));RW.forEach(([,L],w)=>{let i=0,best=0,bt=0;for(let j=0;j<n;j++){while(T[j]-T[i]>L)i++;const g=V[j]-V[i];if(g>best){best=g;bt=T[j]}}out[w][s+1]=[best,bt]})}
   REC=out}
-function gkey(){return view==='current'?'cur':period+':'+Math.floor(cutoff()/300)}
+function gkey(){return view==='current'?'cur':win?'w'+win.s:period+':'+Math.floor(cutoff()/300)}
 function render(){
   if(!rows.length)return;if(!REC)records();
-  const last=rows[rows.length-1],cut=cutoff(),b=base(cut),cur=view==='current';
+  const cur=view==='current',last=win&&!cur?base(win.e):rows[rows.length-1],cut=cutoff(),b=win&&!cur?(rows.find(r=>r[0]>=win.s)||rows[0]):base(cut);
   const rw=RW.findIndex(x=>x[1]===P()[3]),tbl=document.getElementById('tbl'),closed=tbl.classList.contains('norec');
   document.getElementById('recH').textContent=cur?'':closed?'R':'Record';
   const gains=SK.map((_,i)=>last[i+1]-b[i+1]),mg=Math.max(1,...gains),tg=tot(last)-tot(b);
@@ -166,10 +166,10 @@ function render(){
   document.querySelector('#tbl tbody').innerHTML=h;
   let chg=last[0];for(let j=rows.length-1;j>0;j--){if(tot(rows[j])!==tot(rows[j-1])){chg=rows[j][0];break}}
   const now=Date.now()/1000;
-  const showing=cur?'Showing current stats':period==='today'?'Showing today (since 12:00 AM ET)':'Showing last '+dur(now-(period==='all'?rows[0][0]:cut));
+  const showing=cur?'Showing current stats':win?'Showing '+RW[win.w][0].toLowerCase()+' record ending '+new Date(win.e*1000).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'}):period==='today'?'Showing today (since 12:00 AM ET)':'Showing last '+dur(now-(period==='all'?rows[0][0]:cut));
   document.getElementById('info').innerHTML='<span class="nm">Satellite</span><br>'+esc(showing)+'<br><u>Earliest</u>: '+dur(now-rows[0][0])+' ago<br><u>Checked</u>: '+dur(now-last[0])+' ago<br><u>Changed</u>: '+dur(now-chg)+' ago<br><button class="upd" id="upd"'+(live==='off'||live==='busy'?' disabled':'')+'>'+(live==='busy'?'UPDATING…':'CLICK TO UPDATE')+'</button>'+(liveMsg?'<br><span style="font-size:12px;color:#ccc">'+esc(liveMsg)+'</span>':'');
-  document.getElementById('per').innerHTML=PER.map(p=>'<li'+(p[0]===period&&!cur?' class="on"':'')+'><button data-p="'+p[0]+'">'+p[1]+(p[0]==='today'?' <span class="dim">(ET)</span>':'')+'</button></li>').join('');
-  document.getElementById('rec').innerHTML=RW.map(([n],w)=>{const r=REC[w][0];return '<li title="'+(r[1]?esc(dstr(r[1])):'')+'">'+n+': '+fmt(r[0])+'</li>'}).join('');
+  document.getElementById('per').innerHTML=PER.map(p=>'<li'+(p[0]===period&&!cur&&!win?' class="on"':'')+'><button data-p="'+p[0]+'">'+p[1]+(p[0]==='today'?' <span class="dim">(ET)</span>':'')+'</button></li>').join('');
+  document.getElementById('rec').innerHTML=RW.map(([n],w)=>{const r=REC[w][0];return '<li>'+n+': '+(r[1]?'<a href="#" data-rec="'+w+'" title="'+esc(new Date(r[1]*1000).toLocaleString('en-US',{month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'}))+'"'+(win&&win.w===w&&view==='track'?' style="color:#fff;text-decoration:underline"':'')+'>'+fmt(r[0])+'</a>':fmt(r[0]))+'</li>'}).join('');
   document.getElementById('dat').innerHTML='<li>Data points: '+fmt(rows.length)+'</li>'+(wom?'<li>EHP: '+fmt(wom.ehp)+' (#'+fmt(wom.latestSnapshot.data.computed.ehp.rank)+')</li><li>EHB: '+fmt(wom.ehb)+'</li>':'')+'<li>First tracked: August 21, 2016, 4:05 AM</li><li>Total XP: '+fmt(tot(last))+'</li>';
   document.querySelectorAll('.nav [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===view));
   document.querySelector('.main').classList.toggle('vb',view==='bosses'||view==='raids');
@@ -194,9 +194,9 @@ function bosses(D){
 const svg=document.getElementById('g'),tip=document.getElementById('tip'),fig=document.getElementById('fig');let pts=[];
 function draw(){
   const W=svg.clientWidth,H=svg.clientHeight;if(!W||!rows.length)return;
-  const cur=view==='current',b=cur?rows[0]:base(cutoff());const data=rows.filter(r=>r[0]>=b[0]);if(data.length<2)data.unshift(rows[Math.max(0,rows.indexOf(b)-1)]);
+  const cur=view==='current',b=cur?rows[0]:win?(rows.find(r=>r[0]>=win.s)||rows[0]):base(cutoff());const data=rows.filter(r=>r[0]>=b[0]&&(cur||!win||r[0]<=win.e));if(data.length<2)data.unshift(rows[Math.max(0,rows.indexOf(b)-1)]);
   const L=W<480?8:88,R=6,T=28,B=24,pw=W-L-R,ph=H-T-B;
-  const t0=data[0][0],t1=Math.max(Date.now()/1000,data[data.length-1][0]);
+  const t0=data[0][0],t1=win&&!cur?Math.max(win.e,t0+1):Math.max(Date.now()/1000,data[data.length-1][0]);
   const vs=data.map(r=>val(r,skill));let v0=Math.min(...vs),v1=Math.max(...vs);if(v1===v0){v1+=1;v0-=1}
   const st=nice((v1-v0)/7);v0=Math.floor(v0/st)*st;v1=Math.ceil(v1/st)*st;
   const X=t=>L+(t-t0)/(t1-t0)*pw,Y=v=>T+ph-(v-v0)/(v1-v0)*ph;let s='';
@@ -205,7 +205,7 @@ function draw(){
   if(NAME_CHANGE>t0&&NAME_CHANGE<t1){const x=X(NAME_CHANGE),lf=x-L>150;s+='<line x1="'+x+'" x2="'+x+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="#f5deb3" stroke-dasharray="4 3"/><text x="'+(lf?x-4:x+4)+'" y="'+(T+14)+'" fill="#f5deb3" font-size="11" text-anchor="'+(lf?'end':'start')+'">renamed to Satellite</text>'}
   const step=Math.max(1,Math.floor(data.length/2000));pts=data.filter((_,i)=>i%step===0||i===data.length-1).map(r=>[X(r[0]),Y(val(r,skill)),r]);
   s+='<polyline fill="none" stroke="#3366cc" stroke-width="2.5" stroke-linejoin="round" points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/><circle id="hc" r="4" fill="#3366cc" stroke="#fff" stroke-width="1.5" style="display:none"/>';
-  const span=cur?'all time':period==='today'?'today':P()[1].toLowerCase();
+  const span=cur?'all time':win?RW[win.w][0].toLowerCase()+' record':period==='today'?'today':P()[1].toLowerCase();
   s+='<rect x="0" y="0" width="'+Math.min(W,360)+'" height="24" fill="#222"/><text x="7" y="17" fill="#fff" font-size="12.5" font-weight="bold">'+esc((skill<0?'Overall':cap(SK[skill]))+' XP ('+span+')')+'</text>';
   svg.innerHTML=s;
 }
@@ -224,7 +224,8 @@ fig.addEventListener('pointerleave',()=>{tip.style.display='none';const c=docume
 const tblEl=document.getElementById('tbl');
 try{if(localStorage.getItem('satxp_rec')==='1')tblEl.classList.remove('norec')}catch(e){}
 document.addEventListener('click',e=>{
-  const p=e.target.closest('[data-p]');if(p){period=p.dataset.p;if(view==='current')view='track';render();return}
+  const rc=e.target.closest('[data-rec]');if(rc){e.preventDefault();const w=+rc.dataset.rec,r=REC[w][0];win={w,s:r[1]-RW[w][1],e:r[1]};period=['day','week','month','year'][w];view='track';render();window.scrollTo({top:0,behavior:'smooth'});return}
+  const p=e.target.closest('[data-p]');if(p){win=null;period=p.dataset.p;if(view==='current')view='track';render();return}
   const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
   if(e.target.id==='recH'&&view==='track'){const open=!tblEl.classList.toggle('norec');try{localStorage.setItem('satxp_rec',open?'1':'0')}catch(e){}render();return}
   const r=e.target.closest('#tbl tr[data-i]');if(r){skill=+r.dataset.i;render();return}
@@ -234,7 +235,7 @@ const API='https://api.wiseoldman.net/v2/players/satellite';
 function toRow(s){return [Math.round(new Date(s.createdAt)/1000),...SK.map(k=>Math.max(0,s.data.skills[k]?s.data.skills[k].experience:0))]}
 async function loadGained(){const k=gkey();if(busy[k])return;busy[k]=1;
   if(k==='cur'){G[k]={skills:{},bosses:{}};render();return}
-  try{const s=new Date(cutoff()*1000).toISOString(),e=new Date(Date.now()+60000).toISOString();const r=await fetch(API+'/gained?startDate='+s+'&endDate='+e);if(!r.ok)throw 0;const j=await r.json();G[k]=j.data;render()}catch(e){busy[k]=0}}
+  try{const s=new Date(cutoff()*1000).toISOString(),e=new Date(win?win.e*1000+60000:Date.now()+60000).toISOString();const r=await fetch(API+'/gained?startDate='+s+'&endDate='+e);if(!r.ok)throw 0;const j=await r.json();G[k]=j.data;render()}catch(e){busy[k]=0}}
 async function pull(){
   const from=new Date((rows[rows.length-1][0]+1)*1000).toISOString(),to=new Date(Date.now()+60000).toISOString();let got=[];
   for(let off=0;off<1000;off+=50){const r=await fetch(API+'/snapshots?startDate='+from+'&endDate='+to+'&limit=50&offset='+off);if(!r.ok)throw new Error('Wise Old Man returned '+r.status);const j=await r.json();got=got.concat(j.map(toRow));if(j.length<50)break}

@@ -127,7 +127,7 @@ const NM={chambers_of_xeric_challenge_mode:'Chambers of Xeric (CM)',theatre_of_b
 const BI={kreearra:"Kree'arra_icon.png",kril_tsutsaroth:"K'ril_Tsutsaroth_icon.png",tzkal_zuk:'TzKal-Zuk_icon.png',nightmare:'The_Nightmare_icon.png',vetion:"Vet'ion_icon.png",tztok_jad:'TzTok-Jad_icon.png',the_gauntlet:'Youngllef.png',brutus:'Brutus_Boss_icon.png',spindel:'Venenatis_spiderling.png',artio:'Callisto_cub.png',mimic:'The_Mimic_icon.png',the_corrupted_gauntlet:'Youngllef.png',tombs_of_amascut:"Tumeken's_guardian.png",barrows_chests:'Barrows_Brothers_icon.png',phosanis_nightmare:'The_Nightmare_icon.png',theatre_of_blood:"Lil'_Zik.png",theatre_of_blood_hard_mode:"Lil'_Zik.png",chambers_of_xeric:'Olmlet.png',calvarion:"Vet'ion_icon.png",tombs_of_amascut_expert:'Tombs_of_Amascut_-_Expert_Mode_icon.png',thermonuclear_smoke_devil:'Thermonuclear_smoke_devil_icon.png',lunar_chests:'Moon_key.png'};
 const BICON=k=>'https://oldschool.runescape.wiki/images/'+(BI[k]||k.split('_').map((w,j)=>j&&(w==='of'||w==='the')?w:cap(w)).join('_')+'_icon.png');
 const RW=[['Day',86400],['Week',604800],['Month',2678400],['Year',31536000]];
-let win=null,period='week',view='track',skill=-1,live='pending',liveMsg='',REC=null,wom=null,G={},busy={},histEnd=0;
+let win=null,period='today',view='track',skill=-1,live='pending',liveMsg='',REC=null,wom=null,G={},busy={},histEnd=0;
 const XPT=[0];for(let l=1,p=0;l<126;l++){p+=Math.floor(l+300*Math.pow(2,l/7));XPT.push(Math.floor(p/4))}
 const vlvl=x=>{let l=1;while(l<126&&XPT[l]<=x)l++;return l};
 const lvl=x=>Math.min(99,vlvl(x));

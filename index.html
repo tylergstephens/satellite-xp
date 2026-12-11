@@ -50,15 +50,16 @@ tr.sel td{background:#33333f}
 .side li button{background:none;border:0;color:#f5deb3;font:inherit;padding:0;cursor:pointer;min-height:22px;text-align:left}
 .side li.on::marker{color:#3c3}.side li.on button{color:#fff}
 .side li span{color:#fff}.side li small{color:#999}
+.side summary{cursor:pointer;list-style:none;margin-bottom:6px}.side summary::-webkit-details-marker{display:none}.side summary h3{display:inline}.side summary h3::after{content:" \25B8";color:#999}#recD[open] summary h3::after{content:" \25BE"}.norec .rc{display:none}
 @media(max-width:920px){.main{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
 @media(max-width:560px){.hideS{display:none}td,th{padding:3px 4px;font-size:13px}}
 </style>
 <div class="main">
-<div class="tw"><table id="tbl"><thead><tr><th>Skill</th><th>XP</th><th>Gained</th><th class="hideS">Rank</th><th class="hideS">Level</th><th>EHP</th><th class="hideS" id="recH">Records</th></tr></thead><tbody></tbody></table></div>
+<div class="tw"><table id="tbl" class="norec"><thead><tr><th>Skill</th><th>XP</th><th>Gained</th><th class="hideS">Rank</th><th class="hideS">Level</th><th>EHP</th><th class="hideS rc" id="recH">Records</th></tr></thead><tbody></tbody></table></div>
 <div class="info" id="info"></div>
 <div class="side">
 <div><h3>Time Period</h3><ul id="per"></ul></div>
-<div><h3>Overall Records</h3><ul id="rec"></ul></div>
+<details id="recD"><summary><h3>Overall Records</h3></summary><ul id="rec"></ul></details>
 <div><h3>Names</h3><ul><li><span>Ownyouall6</span> — Aug 2016 to Dec 2026</li><li><span>Satellite</span> — Dec 4, 2026 on</li></ul></div>
 <div><h3>Other Statistics &amp; Data</h3><ul id="dat"></ul></div>
 </div>
@@ -144,7 +145,7 @@ function render(){
     if(!eg)return'<td class="dim">'+(live==='off'?'–':'…')+'</td>';const v=eg[k]?eg[k].ehp.gained:0;return '<td class="'+green(v,i<0?eg.overall.ehp.gained:5)+'">'+(v>0?'+':'')+f2(v)+'</td>'};
   const rankCell=i=>{const k=i<0?'overall':SK[i];if(period==='all'){if(!wom)return'<td class="hideS dim">–</td>';const v=wom.latestSnapshot.data.skills[k].rank;return '<td class="hideS">'+(v>0?fmt(v):'–')+'</td>'}
     if(!eg)return'<td class="hideS dim">'+(live==='off'?'–':'…')+'</td>';const g=eg[k]?(-eg[k].rank.gained||0):0;return '<td class="hideS '+(g>0?'g" style="color:#3c3':g<0?'neg':'z')+'">'+(g>0?'+':'')+fmt(g)+'</td>'};
-  const recCell=i=>{const r=REC[rw][i+1];return '<td class="hideS">'+(r[0]?fmt(r[0]):'<span class="dim">0</span>')+'</td>'};
+  const recCell=i=>{const r=REC[rw][i+1];return '<td class="hideS rc">'+(r[0]?fmt(r[0]):'<span class="dim">0</span>')+'</td>'};
   const tr=(i,name,xp,lvTxt,g)=>'<tr data-i="'+i+'"'+(skill===i?' class="sel"':'')+'><td><img class="ic" alt="" src="'+ICON(i)+'">'+esc(name)+'</td><td>'+fmt(xp)+'</td><td class="'+green(g,i<0?tg:mg)+'">'+(g>0?'+':'')+fmt(g)+'</td>'+rankCell(i)+'<td class="hideS">'+lvTxt+'</td>'+ehpCell(i)+recCell(i)+'</tr>';
   const lv=(a,d)=>a+(d>0?' <span style="color:#3c3">+'+d+'</span>':'');
   let h=tr(-1,'>Overall',tot(last),lv(tl(last),tl(last)-tl(b)),tg);
@@ -206,6 +207,10 @@ let histEnd=0;
 async function loadHist(){const r=await fetch('history.txt',{cache:'no-cache'});if(!r.ok)throw new Error('history '+r.status);const txt=await r.text();let t=0;const cur=Array(SK.length).fill(0),out=[];
   for(const line of txt.split('\n')){if(!line)continue;const [a,b]=line.split(';');t+=parseInt(a,36);if(b)for(const p of b.split(',')){const [i,x]=p.split(':');cur[parseInt(i,36)]+=parseInt(x,36)}out.push([t,...cur])}
   histEnd=t;merge(out);}
+const recD=document.getElementById('recD'),tbl=document.getElementById('tbl');
+try{if(localStorage.getItem('satxp_rec')==='1')recD.open=true}catch(e){}
+tbl.classList.toggle('norec',!recD.open);
+recD.addEventListener('toggle',()=>{tbl.classList.toggle('norec',!recD.open);try{localStorage.setItem('satxp_rec',recD.open?'1':'0')}catch(e){}});
 const note=document.getElementById('note');
 async function start(){
   try{await loadHist()}catch(e){note.innerHTML='<b>Could not load history.txt.</b> Open this page from the website so its history file loads.';return}

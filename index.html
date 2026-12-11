@@ -125,7 +125,7 @@ function bosses(EG){
   H.textContent='Bosses ('+(all?'all time':PER.find(p=>p[0]===period)[1].toLowerCase())+')';
   if(!list.length){tb.innerHTML='<tr><td colspan="5" class="dim">No boss kills on the hiscores.</td></tr>';return}
   const mg=G?Math.max(1,...list.map(k=>G[k]?G[k].kills.gained:0)):1;
-  tb.innerHTML=list.map(k=>{const g=G&&G[k]?G[k].kills.gained:null,eh=all?B[k].ehb:(G&&G[k]?G[k].ehb.gained:null),rg=G&&G[k]?-G[k].rank.gained:null;
+  tb.innerHTML=list.map(k=>{const g=G&&G[k]?G[k].kills.gained:null,eh=all?B[k].ehb:(G&&G[k]?G[k].ehb.gained:null),rg=G&&G[k]?(-G[k].rank.gained||0):null;
     return '<tr><td>'+esc(nm(k))+'</td><td>'+fmt(B[k].kills)+'</td><td class="'+(g==null?'dim':green(g,mg))+'">'+(all?'–':g==null?'…':(g>0?'+':'')+fmt(g))+'</td><td class="hideS'+(all||rg==null?'':rg>0?'" style="color:#3c3':rg<0?' neg':'')+'">'+(all?(B[k].rank>0?fmt(B[k].rank):'–'):rg==null?'…':(rg>0?'+':'')+fmt(rg))+'</td><td>'+(eh==null?'…':f2(eh))+'</td></tr>'}).join('');
 }
 function records(){ // best gain in any rolling window, per series: REC[w][s+1]=[gain,endTime]
@@ -143,7 +143,7 @@ function render(){
   const ehpCell=i=>{const k=i<0?'overall':SK[i];if(period==='all'){if(!wom)return'<td class="dim">–</td>';const v=i<0?wom.ehp:wom.latestSnapshot.data.skills[k].ehp;return '<td>'+f2(v)+'</td>'}
     if(!eg)return'<td class="dim">'+(live==='off'?'–':'…')+'</td>';const v=eg[k]?eg[k].ehp.gained:0;return '<td class="'+green(v,i<0?eg.overall.ehp.gained:5)+'">'+(v>0?'+':'')+f2(v)+'</td>'};
   const rankCell=i=>{const k=i<0?'overall':SK[i];if(period==='all'){if(!wom)return'<td class="hideS dim">–</td>';const v=wom.latestSnapshot.data.skills[k].rank;return '<td class="hideS">'+(v>0?fmt(v):'–')+'</td>'}
-    if(!eg)return'<td class="hideS dim">'+(live==='off'?'–':'…')+'</td>';const g=eg[k]?-eg[k].rank.gained:0;return '<td class="hideS '+(g>0?'g" style="color:#3c3':g<0?'neg':'z')+'">'+(g>0?'+':'')+fmt(g)+'</td>'};
+    if(!eg)return'<td class="hideS dim">'+(live==='off'?'–':'…')+'</td>';const g=eg[k]?(-eg[k].rank.gained||0):0;return '<td class="hideS '+(g>0?'g" style="color:#3c3':g<0?'neg':'z')+'">'+(g>0?'+':'')+fmt(g)+'</td>'};
   const recCell=i=>{const r=REC[rw][i+1];return '<td class="hideS">'+(r[0]?fmt(r[0]):'<span class="dim">0</span>')+'</td>'};
   const tr=(i,name,xp,lvTxt,g)=>'<tr data-i="'+i+'"'+(skill===i?' class="sel"':'')+'><td><img class="ic" alt="" src="'+ICON(i)+'">'+esc(name)+'</td><td>'+fmt(xp)+'</td><td class="'+green(g,i<0?tg:mg)+'">'+(g>0?'+':'')+fmt(g)+'</td>'+rankCell(i)+'<td class="hideS">'+lvTxt+'</td>'+ehpCell(i)+recCell(i)+'</tr>';
   const lv=(a,d)=>a+(d>0?' <span style="color:#3c3">+'+d+'</span>':'');

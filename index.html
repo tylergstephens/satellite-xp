@@ -31,7 +31,7 @@ a{color:#f5deb3;text-decoration:none}a:hover{text-decoration:underline}
 <div class="head">
 <svg class="flask" viewBox="0 0 38 42" aria-hidden="true"><path d="M14 3h10v12l10 20c1.5 3-.5 5-3.5 5h-23C4.5 40 2.5 38 4 35l10-20z" fill="#e8e8e8"/><path d="M8.5 27h21l4 8c1 2-.3 3.5-2.5 3.5H7c-2.2 0-3.5-1.5-2.5-3.5z" fill="#3366cc"/><circle cx="16" cy="32" r="1.6" fill="#9cf"/><circle cx="22" cy="29.5" r="1.1" fill="#9cf"/><rect x="12" y="1" width="14" height="3" rx="1" fill="#bbb"/></svg>
 <h1>Satellite XP Tracker</h1></div>
-<div class="nav"><button data-v="track" class="on">Track</button><button data-v="current">Current</button><button data-v="bosses">Bosses</button><button data-v="raids">Raids</button><a href="https://wiseoldman.net/players/satellite" style="color:#fff">Wise Old Man</a><span class="r">OSRS</span></div>
+<div class="nav"><button data-v="track" class="on">Track</button><button data-v="bosses">Bosses</button><button data-v="raids">Raids</button><button data-v="current">Current</button><span class="r">OSRS</span></div>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px;padding:14px 12px 8px 16px}
@@ -55,6 +55,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 .side li button{background:none;border:0;color:#f5deb3;font:inherit;padding:0;cursor:pointer;min-height:22px;text-align:left}
 .side li.on::marker{color:#3c3}.side li.on button{color:#fff}
 .side li.lk::marker{color:#3c3}
+.side ul,.side ul a,.side ul .dim{color:#f5deb3}
 @media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.hideS{display:none}td,th{padding:2px 4px;font-size:13px}}
 </style>
@@ -82,9 +83,9 @@ tr:nth-child(even) td{background:#1e1e1e}
 <div><h3>Overall Records</h3><ul id="rec"></ul></div>
 <div><h3>Other</h3><ul>
 <li class="lk"><button data-v="track">Track</button></li>
-<li class="lk"><button data-v="current">Current</button></li>
 <li class="lk"><button data-v="bosses">Bosses</button></li>
 <li class="lk"><button data-v="raids">Raids</button></li>
+<li class="lk"><button data-v="current">Current</button></li>
 <li class="lk"><a href="https://wiseoldman.net/players/satellite">Wise Old Man</a></li>
 <li class="lk"><a href="https://secure.runescape.com/m=hiscore_oldschool/hiscorepersonal?user1=Satellite">Hiscores Page</a></li>
 </ul></div>

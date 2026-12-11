@@ -31,7 +31,7 @@ a{color:#f5deb3;text-decoration:none}a:hover{text-decoration:underline}
 <div class="head">
 <svg class="flask" viewBox="0 0 38 42" aria-hidden="true"><path d="M14 3h10v12l10 20c1.5 3-.5 5-3.5 5h-23C4.5 40 2.5 38 4 35l10-20z" fill="#e8e8e8"/><path d="M8.5 27h21l4 8c1 2-.3 3.5-2.5 3.5H7c-2.2 0-3.5-1.5-2.5-3.5z" fill="#3366cc"/><circle cx="16" cy="32" r="1.6" fill="#9cf"/><circle cx="22" cy="29.5" r="1.1" fill="#9cf"/><rect x="12" y="1" width="14" height="3" rx="1" fill="#bbb"/></svg>
 <h1>Satellite XP Tracker</h1></div>
-<div class="nav"><button data-v="track" class="on">Track</button><button data-v="current">Current</button><button data-go="bosses">Bosses</button><a href="https://wiseoldman.net/players/satellite" style="color:#fff">Wise Old Man</a><span class="r">OSRS</span></div>
+<div class="nav"><button data-v="track" class="on">Track</button><button data-v="current">Current</button><button data-v="bosses">Bosses</button><button data-v="raids">Raids</button><a href="https://wiseoldman.net/players/satellite" style="color:#fff">Wise Old Man</a><span class="r">OSRS</span></div>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px;padding:14px 12px 8px 16px}
@@ -61,7 +61,8 @@ tr:nth-child(even) td{background:#1e1e1e}
 <div class="main">
 <div>
 <div class="top">
-<div class="tw"><table id="tbl" class="norec"><thead><tr><th>Skill</th><th>XP</th><th>Rank</th><th>Level</th><th>EHP</th><th id="recH" title="Show or hide records">R</th></tr></thead><tbody></tbody></table></div>
+<div class="tw" id="tw1"><table id="tbl" class="norec"><thead><tr><th>Skill</th><th>XP</th><th>Rank</th><th>Level</th><th>EHP</th><th id="recH" title="Show or hide records">R</th></tr></thead><tbody></tbody></table></div>
+<div class="boss" id="bosses"><div class="tw"><table id="btbl"><thead><tr><th id="bH">Boss</th><th>Kills</th><th>Gained</th><th>Rank</th><th class="hideS">+/-</th><th>EHB</th></tr></thead><tbody></tbody></table></div></div>
 <div class="info" id="info"></div>
 </div>
 
@@ -69,12 +70,11 @@ tr:nth-child(even) td{background:#1e1e1e}
 .fig{position:relative;height:420px;margin-top:10px;background:#222;border:1px solid #444}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .tip{position:absolute;pointer-events:none;background:#fff;color:#222;font:12px Arial;padding:5px 7px;border:1px solid #999;white-space:nowrap;display:none}
-.boss{margin-top:18px}.boss h3{margin:0 0 6px;font-size:16px}
-.boss td:first-child{color:#f5deb3}
+#bosses{display:none}.vb #bosses{display:block}.vb #tw1,.vb #fig{display:none}
+#btbl td:first-child{color:#f5deb3;text-align:left}
 @media(max-width:520px){.fig{height:300px}}
 </style>
 <div class="fig" id="fig"><svg id="g"></svg><div class="tip" id="tip"></div></div>
-<div class="boss" id="bosses"><h3 id="bossH">Bosses</h3><div class="tw"><table id="btbl"><thead><tr><th>Boss</th><th>Kills</th><th>Rank</th><th>EHB</th></tr></thead><tbody></tbody></table></div></div>
 </div>
 
 <div class="side">
@@ -83,7 +83,8 @@ tr:nth-child(even) td{background:#1e1e1e}
 <div><h3>Other</h3><ul>
 <li class="lk"><button data-v="track">Track</button></li>
 <li class="lk"><button data-v="current">Current</button></li>
-<li class="lk"><button data-go="bosses">Bosses</button></li>
+<li class="lk"><button data-v="bosses">Bosses</button></li>
+<li class="lk"><button data-v="raids">Raids</button></li>
 <li class="lk"><a href="https://wiseoldman.net/players/satellite">Wise Old Man</a></li>
 <li class="lk"><a href="https://secure.runescape.com/m=hiscore_oldschool/hiscorepersonal?user1=Satellite">Hiscores Page</a></li>
 </ul></div>
@@ -108,6 +109,8 @@ const cap=s=>s[0].toUpperCase()+s.slice(1);
 let rows=[];
 const LS='satxp_live_v1';
 const PER=[['today','Today',0,86400],['day','Day',86400,86400],['week','Week',604800,604800],['month','Month',2592000,2592000],['year','Year',31536000,31536000],['all','All Time',0,31536000]];
+const RAIDS=['chambers_of_xeric','chambers_of_xeric_challenge_mode','theatre_of_blood','theatre_of_blood_hard_mode','tombs_of_amascut','tombs_of_amascut_expert','the_fractured_archive'];
+const NM={chambers_of_xeric_challenge_mode:'Chambers of Xeric (CM)',theatre_of_blood_hard_mode:'Theatre of Blood (Hard)',tombs_of_amascut_expert:'Tombs of Amascut (Expert)',kreearra:"Kree'arra",kril_tsutsaroth:"K'ril Tsutsaroth",vetion:"Vet'ion",tzkal_zuk:'TzKal-Zuk',tztok_jad:'TzTok-Jad',phosanis_nightmare:"Phosani's Nightmare",dagannoth_prime:'Dagannoth Prime',thermonuclear_smoke_devil:'Thermonuclear Smoke Devil'};
 const RW=[['Day',86400],['Week',604800],['Month',2592000],['Year',31536000]];
 let period='week',view='track',skill=-1,live='pending',liveMsg='',REC=null,wom=null,G={},busy={},histEnd=0;
 const XPT=[0];for(let l=1,p=0;l<126;l++){p+=Math.floor(l+300*Math.pow(2,l/7));XPT.push(Math.floor(p/4))}
@@ -166,22 +169,24 @@ function render(){
   document.getElementById('rec').innerHTML=RW.map(([n],w)=>{const r=REC[w][0];return '<li title="'+(r[1]?esc(dstr(r[1])):'')+'">'+n+': '+fmt(r[0])+'</li>'}).join('');
   document.getElementById('dat').innerHTML='<li>Data points: '+fmt(rows.length)+'</li>'+(wom?'<li>EHP: '+fmt(wom.ehp)+' (#'+fmt(wom.latestSnapshot.data.computed.ehp.rank)+')</li><li>EHB: '+fmt(wom.ehb)+'</li>':'')+'<li>First tracked: August 21, 2016, 4:05 AM</li><li>Total XP: '+fmt(tot(last))+'</li>';
   document.querySelectorAll('.nav [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===view));
-  bosses(D,cur);draw();
+  document.querySelector('.main').classList.toggle('vb',view==='bosses'||view==='raids');
+  bosses(D);draw();
   if(!D&&live==='on')loadGained();
 }
-function bosses(D,cur){
-  const tb=document.querySelector('#btbl tbody'),H=document.getElementById('bossH');
-  if(!wom){tb.innerHTML='<tr><td colspan="4" class="dim">'+(live==='off'?'Boss data needs Wise Old Man.':'Loading…')+'</td></tr>';return}
+function bosses(D){
+  if(view!=='bosses'&&view!=='raids')return;const tb=document.querySelector('#btbl tbody'),isR=view==='raids';document.getElementById('bH').textContent=isR?'Raid':'Boss';
+  if(!wom){tb.innerHTML='<tr><td colspan="6" class="dim">'+(live==='off'?'Boss data needs Wise Old Man.':'Loading…')+'</td></tr>';return}
   const B=wom.latestSnapshot.data.bosses,GB=D&&D.bosses;
-  const list=Object.keys(B).filter(k=>B[k].kills>0).sort((a,b)=>B[b].kills-B[a].kills);
-  const nm=k=>k.split('_').map(w=>w==='of'||w==='the'?w:cap(w)).join(' ');
-  H.textContent=cur?'Bosses (current)':'Bosses ('+P()[1].toLowerCase()+')';
-  if(!list.length){tb.innerHTML='<tr><td colspan="4" class="dim">No boss kills on the hiscores.</td></tr>';return}
+  const nm=k=>NM[k]||k.split('_').map((w,j)=>j&&(w==='of'||w==='the')?w:cap(w)).join(' ');
+  const list=Object.keys(B).filter(k=>isR?RAIDS.includes(k):!RAIDS.includes(k)&&B[k].kills>0).sort((a,b)=>nm(a).localeCompare(nm(b)));
+  if(!list.length){tb.innerHTML='<tr><td colspan="6" class="dim">No boss kills on the hiscores.</td></tr>';return}
+  const kc=k=>Math.max(0,B[k].kills);
   const mg=GB?Math.max(1,...list.map(k=>GB[k]?GB[k].kills.gained:0)):1;
-  tb.innerHTML=list.map(k=>{if(cur)return '<tr><td>'+esc(nm(k))+'</td><td>'+fmt(B[k].kills)+'</td><td>'+(B[k].rank>0?fmt(B[k].rank):'–')+'</td><td>'+f2(B[k].ehb)+'</td></tr>';
-    const x=GB&&GB[k];if(!x)return '<tr><td>'+esc(nm(k))+'</td><td class="dim">…</td><td class="dim">…</td><td class="dim">…</td></tr>';
+  const dim='<td class="dim">'+(live==='off'?'–':'…')+'</td>';
+  tb.innerHTML=list.map(k=>{const x=GB&&GB[k],head='<tr><td>'+esc(nm(k))+'</td><td>'+fmt(kc(k))+'</td>',rk='<td>'+(B[k].rank>0?fmt(B[k].rank):'–')+'</td>';
+    if(!x)return head+dim+rk+'<td class="hideS dim">'+(live==='off'?'–':'…')+'</td>'+dim+'</tr>';
     const g=x.kills.gained,rg=-x.rank.gained||0;
-    return '<tr><td>'+esc(nm(k))+'</td><td class="'+green(g,mg)+'">'+sg(g)+'</td><td class="'+(rg>0?'g" style="color:#3c3':rg<0?'neg':'z')+'">'+sg(rg)+'</td><td class="'+green(x.ehb.gained,1)+'">'+(x.ehb.gained?sg(x.ehb.gained,f2):'0')+'</td></tr>'}).join('');
+    return head+'<td class="'+green(g,mg)+'">'+sg(g)+'</td>'+rk+'<td class="hideS '+(rg>0?'g" style="color:#3c3':rg<0?'neg':'z')+'">'+sg(rg)+'</td><td class="'+green(x.ehb.gained,1)+'">'+(x.ehb.gained?sg(x.ehb.gained,f2):'0')+'</td></tr>'}).join('')+(isR?(()=>{const T=list.reduce((a,k)=>a+kc(k),0),TG=GB?list.reduce((a,k)=>a+(GB[k]?GB[k].kills.gained:0),0):null,TE=GB?list.reduce((a,k)=>a+(GB[k]?GB[k].ehb.gained:0),0):null;return '<tr><td>All raids</td><td>'+fmt(T)+'</td>'+(TG==null?dim:'<td class="'+green(TG,TG||1)+'">'+sg(TG)+'</td>')+'<td></td><td class="hideS"></td>'+(TE==null?dim:'<td>'+(TE?sg(TE,f2):'0')+'</td>')+'</tr>'})():'');
 }
 const svg=document.getElementById('g'),tip=document.getElementById('tip'),fig=document.getElementById('fig');let pts=[];
 function draw(){
@@ -216,9 +221,8 @@ fig.addEventListener('pointerleave',()=>{tip.style.display='none';const c=docume
 const tblEl=document.getElementById('tbl');
 try{if(localStorage.getItem('satxp_rec')==='1')tblEl.classList.remove('norec')}catch(e){}
 document.addEventListener('click',e=>{
-  const p=e.target.closest('[data-p]');if(p){period=p.dataset.p;view='track';render();return}
+  const p=e.target.closest('[data-p]');if(p){period=p.dataset.p;if(view==='current')view='track';render();return}
   const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
-  const go=e.target.closest('[data-go]');if(go){document.getElementById(go.dataset.go).scrollIntoView({behavior:'smooth'});return}
   if(e.target.id==='recH'&&view==='track'){const open=!tblEl.classList.toggle('norec');try{localStorage.setItem('satxp_rec',open?'1':'0')}catch(e){}render();return}
   const r=e.target.closest('#tbl tr[data-i]');if(r){skill=+r.dataset.i;render();return}
   if(e.target.id==='upd')update(false)});

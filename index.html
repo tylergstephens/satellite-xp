@@ -103,7 +103,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 {
 const NAME_CHANGE=1796356767;
 const SK=['attack','defence','strength','hitpoints','ranged','prayer','magic','cooking','woodcutting','fletching','fishing','firemaking','crafting','smithing','mining','herblore','agility','thieving','slayer','farming','runecrafting','hunter','construction','sailing'];
-const ICON=i=>'https://oldschool.runescape.wiki/images/'+(i===-2?'Ehp':i<0?'Stats':SK[i]==='runecrafting'?'Runecraft':SK[i][0].toUpperCase()+SK[i].slice(1))+'_icon.png';
+const ICON=i=>'https://oldschool.runescape.wiki/images/'+(i===-2?'Watch':(i<0?'Stats':SK[i]==='runecrafting'?'Runecraft':SK[i][0].toUpperCase()+SK[i].slice(1))+'_icon')+'.png';
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 let rows=[];
 const LS='satxp_live_v1';

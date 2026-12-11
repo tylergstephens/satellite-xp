@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Satellite XP Tracker</title>
-<meta name="claude:search" content="A personal Old School RuneScape XP tracker for one account, styled like a classic hiscores tracker: a dark table of skills with icons, green XP gains, EHP and records, a time period picker and a blue XP-over-time line graph. It combines years of saved history under an old name with live updates from the Wise Old Man API.">
+<meta name="claude:search" content="A personal Old School RuneScape XP tracker for one account, laid out like a classic hiscores tracker: a dark table of skills with icons, green XP gains, rank, level, EHP and records, an info box, a time period sidebar and a blue XP-over-time line graph. It combines years of saved history under an old name with live updates from the Wise Old Man API.">
 <style>
 /* VOICE: classic OSRS tracker, dense and plain, like a 2010s hiscores site
    IDEA: a CML-style track page for one player across two names
-   PICTURE: the green gains table beside a period sidebar, blue XP line graph below
+   PICTURE: the green gains table with an info box, a right sidebar, the blue XP graph under the table
    COLOUR and TYPE: black page, #222 panel, grey menu bar, wheat skill names, green gains; Arial bold
-   LAYOUT: 960px centered panel; table + info + sidebar; graph full width; stacks on phones */
+   LAYOUT: 912px centered panel; left column (table+info, graph, bosses), right sidebar; stacks on phones */
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#000;color:#fff;font:bold 14px/1.45 Arial,Helvetica,sans-serif;overflow-x:clip}
@@ -15,165 +15,190 @@ a{color:#f5deb3;text-decoration:none}a:hover{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-.wrap{max-width:1080px;margin:0 auto;background:#222}
+.wrap{max-width:912px;margin:0 auto;background:#222;min-height:100vh}
 .note{background:#c9ece6;color:#222;font-weight:normal;font-size:13px;padding:6px 12px}
 .note b{color:#000}
-.head{display:flex;align-items:center;gap:10px;padding:12px 8px}
-.flask{width:38px;height:42px;flex:none}
+.head{display:flex;align-items:center;gap:8px;padding:10px 8px}
+.flask{width:34px;height:38px;flex:none}
 .head h1{margin:0;font-size:26px}
-.nav{background:#666;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:7px 12px}
-.nav span{color:#fff}.nav .on{text-decoration:underline}
-.nav .r{margin-left:auto;color:#ddd;font-weight:normal;font-size:12px}
+.nav{background:#666;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:7px 12px}
+.nav button{background:none;border:0;color:#fff;font:inherit;padding:0;cursor:pointer;min-height:24px}
+.nav button.on{text-decoration:underline}
+.nav .r{margin-left:auto;color:#fff}
 </style>
 <div class="wrap">
 <div class="note" id="note">Loading history…</div>
 <div class="head">
 <svg class="flask" viewBox="0 0 38 42" aria-hidden="true"><path d="M14 3h10v12l10 20c1.5 3-.5 5-3.5 5h-23C4.5 40 2.5 38 4 35l10-20z" fill="#e8e8e8"/><path d="M8.5 27h21l4 8c1 2-.3 3.5-2.5 3.5H7c-2.2 0-3.5-1.5-2.5-3.5z" fill="#3366cc"/><circle cx="16" cy="32" r="1.6" fill="#9cf"/><circle cx="22" cy="29.5" r="1.1" fill="#9cf"/><rect x="12" y="1" width="14" height="3" rx="1" fill="#bbb"/></svg>
 <h1>Satellite XP Tracker</h1></div>
-<div class="nav"><span class="on">Track</span><span>Satellite</span><span style="font-weight:normal;color:#ddd">formerly Ownyouall6</span><span class="r">OSRS</span></div>
+<div class="nav"><button data-v="track" class="on">Track</button><button data-v="current">Current</button><button data-go="bosses">Bosses</button><a href="https://wiseoldman.net/players/satellite" style="color:#fff">Wise Old Man</a><span class="r">OSRS</span></div>
 
 <style>
-.main{display:grid;grid-template-columns:minmax(0,1fr) 128px 170px;gap:12px;padding:12px 16px}.tw{overflow-x:auto}
-table{border-collapse:separate;border-spacing:0 2px;width:100%}
-th{text-align:right;padding:3px 6px;color:#fff;white-space:nowrap}th:first-child{text-align:left}
-td{padding:3px 6px;text-align:right;white-space:nowrap;background:#262626}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px;padding:14px 12px 8px 16px}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.tw{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0 2px}
+th{text-align:right;padding:2px 7px;color:#fff;white-space:nowrap}th:first-child{text-align:left}
+td{padding:2px 7px;text-align:right;white-space:nowrap;background:#262626}
 tr:nth-child(even) td{background:#1e1e1e}
-td:first-child{text-align:left;color:#f5deb3;cursor:pointer}
-tr.sel td{background:#33333f}
-.ic{width:20px;height:20px;object-fit:contain;margin-right:6px;vertical-align:-4px}
+#tbl td:first-child{text-align:left;color:#f5deb3;cursor:pointer}
+#tbl tr.sel td{background:#34343f}
+.ic{width:18px;height:18px;object-fit:contain;margin-right:4px;vertical-align:-3px}
 .z{color:#fff}.neg{color:#ff2a2a}.dim{color:#888;font-weight:normal}
-.info{font-weight:normal;color:#fff;line-height:1.75}.info b{color:#f5deb3;font-weight:normal}
-.upd{color:#3c3;cursor:pointer;background:none;border:0;padding:0;font:inherit;text-align:left;min-height:28px}
+.norec .rc{display:none}
+#recH{cursor:pointer;text-decoration:underline}
+.info{font-weight:normal;color:#fff;line-height:1.5;padding-top:4px}.info .nm{color:#f5deb3}.info u{text-decoration:underline}
+.upd{color:#3c3;cursor:pointer;background:none;border:0;padding:0;font:inherit;text-align:left;min-height:26px}
 .upd:disabled{color:#888;cursor:default}
 .side h3{margin:0 0 6px;font-size:16px}
 .side ul{margin:0 0 18px;padding-left:16px;font-weight:normal;line-height:1.55}
 .side li button{background:none;border:0;color:#f5deb3;font:inherit;padding:0;cursor:pointer;min-height:22px;text-align:left}
 .side li.on::marker{color:#3c3}.side li.on button{color:#fff}
-.side li span{color:#fff}.side li small{color:#999}
-.side summary{cursor:pointer;list-style:none;margin-bottom:6px}.side summary::-webkit-details-marker{display:none}.side summary h3{display:inline}.side summary h3::after{content:" \25B8";color:#999}#recD[open] summary h3::after{content:" \25BE"}.norec .rc{display:none}
-@media(max-width:920px){.main{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
-@media(max-width:560px){.hideS{display:none}td,th{padding:3px 4px;font-size:13px}}
+.side li.lk::marker{color:#3c3}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.hideS{display:none}td,th{padding:2px 4px;font-size:13px}}
 </style>
 <div class="main">
-<div class="tw"><table id="tbl" class="norec"><thead><tr><th>Skill</th><th>XP</th><th>Gained</th><th class="hideS">Rank</th><th class="hideS">Level</th><th>EHP</th><th class="hideS rc" id="recH">Records</th></tr></thead><tbody></tbody></table></div>
+<div>
+<div class="top">
+<div class="tw"><table id="tbl" class="norec"><thead><tr><th>Skill</th><th>XP</th><th>Rank</th><th>Level</th><th>EHP</th><th id="recH" title="Show or hide records">R</th></tr></thead><tbody></tbody></table></div>
 <div class="info" id="info"></div>
+</div>
+
+<style>
+.fig{position:relative;height:420px;margin-top:10px;background:#222;border:1px solid #444}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:#fff;color:#222;font:12px Arial;padding:5px 7px;border:1px solid #999;white-space:nowrap;display:none}
+.boss{margin-top:18px}.boss h3{margin:0 0 6px;font-size:16px}
+.boss td:first-child{color:#f5deb3}
+@media(max-width:520px){.fig{height:300px}}
+</style>
+<div class="fig" id="fig"><svg id="g"></svg><div class="tip" id="tip"></div></div>
+<div class="boss" id="bosses"><h3 id="bossH">Bosses</h3><div class="tw"><table id="btbl"><thead><tr><th>Boss</th><th>Kills</th><th>Rank</th><th>EHB</th></tr></thead><tbody></tbody></table></div></div>
+</div>
+
 <div class="side">
 <div><h3>Time Period</h3><ul id="per"></ul></div>
-<details id="recD"><summary><h3>Overall Records</h3></summary><ul id="rec"></ul></details>
-<div><h3>Names</h3><ul><li><span>Ownyouall6</span> — Aug 2016 to Dec 2026</li><li><span>Satellite</span> — Dec 4, 2026 on</li></ul></div>
+<div><h3>Overall Records</h3><ul id="rec"></ul></div>
+<div><h3>Other</h3><ul>
+<li class="lk"><button data-v="track">Track</button></li>
+<li class="lk"><button data-v="current">Current</button></li>
+<li class="lk"><button data-go="bosses">Bosses</button></li>
+<li class="lk"><a href="https://wiseoldman.net/players/satellite">Wise Old Man</a></li>
+<li class="lk"><a href="https://secure.runescape.com/m=hiscore_oldschool/hiscorepersonal?user1=Satellite">Hiscores Page</a></li>
+</ul></div>
 <div><h3>Other Statistics &amp; Data</h3><ul id="dat"></ul></div>
+<div><h3>Names</h3><ul><li>Ownyouall6 <span class="dim">(Aug 2016 – Dec 2026)</span></li><li>Satellite <span class="dim">(Dec 4, 2026 on)</span></li></ul></div>
 </div>
 </div>
 
 <style>
-.gwrap{padding:0 16px 18px}
-.fig{position:relative;height:430px;background:#1a1a1a;border:1px solid #333}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.tip{position:absolute;pointer-events:none;background:#fff;color:#222;font:12px Arial;padding:5px 7px;border:1px solid #999;white-space:nowrap;display:none}
-.foot{font-weight:normal;color:#999;font-size:12px;padding:0 16px 16px}
+.foot{font-weight:normal;color:#999;font-size:12px;padding:6px 16px 18px}
 .foot a{color:#bbb;text-decoration:underline}
-@media(max-width:520px){.fig{height:320px}}
 </style>
-<style>
-.boss{padding:0 16px 16px}.boss h3{margin:0 0 6px;font-size:16px}
-.boss table{max-width:620px}.boss td:first-child{cursor:default}
-.boss .scroll{max-height:520px;overflow-y:auto}
-</style>
-<div class="gwrap"><div class="fig" id="fig"><svg id="g"></svg><div class="tip" id="tip"></div></div></div>
-<div class="boss"><h3 id="bossH">Bosses</h3><div class="scroll"><table id="btbl"><thead><tr><th>Boss</th><th>Kills</th><th>Gained</th><th class="hideS">Rank</th><th>EHB</th></tr></thead><tbody></tbody></table></div></div>
-<div class="foot">History comes from Crystal Math Labs: Aug 2016 to Dec 3, 2026 as Ownyouall6 and Dec 4 on as Satellite. Live updates, EHP and EHB come from <a href="https://wiseoldman.net/players/satellite">Wise Old Man</a>, which reads the official OSRS hiscores. Records are the biggest gain in any rolling day, week, month or year, worked out from the saved data points, so early years with fewer checks may read low. Today resets at midnight Eastern.</div>
+<div class="foot">History from Crystal Math Labs: Aug 2016 to Dec 3, 2026 as Ownyouall6, then as Satellite. Live updates, rank, EHP and EHB from <a href="https://wiseoldman.net/players/satellite">Wise Old Man</a>, which reads the official OSRS hiscores. Records are the biggest gain in any rolling day, week, month or year in the saved data; early years had fewer checks. Today resets at midnight Eastern.</div>
 </div>
 
 <script>
 {
 const NAME_CHANGE=1796356767;
 const SK=['attack','defence','strength','hitpoints','ranged','prayer','magic','cooking','woodcutting','fletching','fishing','firemaking','crafting','smithing','mining','herblore','agility','thieving','slayer','farming','runecrafting','hunter','construction','sailing'];
-const ICON=i=>'https://oldschool.runescape.wiki/images/'+(i<0?'Stats':SK[i]==='runecrafting'?'Runecraft':SK[i][0].toUpperCase()+SK[i].slice(1))+'_icon.png';
+const ICON=i=>'https://oldschool.runescape.wiki/images/'+(i===-2?'Ehp':i<0?'Stats':SK[i]==='runecrafting'?'Runecraft':SK[i][0].toUpperCase()+SK[i].slice(1))+'_icon.png';
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 let rows=[];
 const LS='satxp_live_v1';
 const PER=[['today','Today',0,86400],['day','Day',86400,86400],['week','Week',604800,604800],['month','Month',2592000,2592000],['year','Year',31536000,31536000],['all','All Time',0,31536000]];
 const RW=[['Day',86400],['Week',604800],['Month',2592000],['Year',31536000]];
-let period='day',skill=-1,live='pending',liveMsg='',REC=null,wom=null,ehpG={},ehpBusy={};
+let period='week',view='track',skill=-1,live='pending',liveMsg='',REC=null,wom=null,G={},busy={},histEnd=0;
 const XPT=[0];for(let l=1,p=0;l<126;l++){p+=Math.floor(l+300*Math.pow(2,l/7));XPT.push(Math.floor(p/4))}
-const lvl=x=>{let l=1;while(l<99&&XPT[l]<=x)l++;return x>=XPT[98]?99:l};
+const vlvl=x=>{let l=1;while(l<126&&XPT[l]<=x)l++;return l};
+const lvl=x=>Math.min(99,vlvl(x));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 const f2=n=>(+n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sg=(n,f)=>(n>0?'+':'')+(f||fmt)(n);
 const tot=r=>{let s=0;for(let i=1;i<r.length;i++)s+=r[i];return s};
 const val=(r,i)=>i<0?tot(r):r[i+1];
-const tl=r=>r.slice(1).reduce((a,x)=>a+lvl(x),0);
-const dstr=t=>new Date(t*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/New_York'});
+const tlv=(r,f)=>r.slice(1).reduce((a,x)=>a+f(x),0);
+const dstr=t=>new Date(t*1000).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'America/New_York'});
+const dur=s=>{s=Math.max(0,s);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'};
 function merge(extra){const m=new Map(rows.map(r=>[r[0],r]));for(const r of extra)if(r&&r.length===SK.length+1)m.set(r[0],r);rows=[...m.values()].sort((a,b)=>a[0]-b[0]);REC=null}
-function etMidnight(){ // start of today in America/New_York, as unix seconds
-  const now=new Date(),p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now))p[x.type]=+x.value;
-  const wall=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second),off=Math.round((wall-now.getTime())/60000)*60000;
-  return (Date.UTC(p.year,p.month-1,p.day)-off)/1000;
-}
-function range(){ // [cutoff seconds, label]
-  const P=PER.find(p=>p[0]===period),now=Date.now()/1000;
-  if(period==='today')return etMidnight();if(period==='all')return 0;return now-P[2];
-}
-function base(cut){if(!cut)return rows[0];let b=null;for(const r of rows){if(r[0]<=cut)b=r;else break}return b||rows[0]}
-function green(g,max){if(g<0)return'neg';if(!g)return'z';const f=Math.min(1,Math.log10(g+1)/Math.log10(max+1));return 'g" style="color:hsl(110,100%,'+(38+f*12)+'%)'}
-function ago(s){const d=Date.now()/1000-s;if(d<3600)return Math.max(1,Math.round(d/60))+'m ago';if(d<86400)return Math.round(d/3600)+'h ago';return Math.floor(d/86400)+'d '+Math.round(d%86400/3600)+'h ago'}
-function bosses(EG){
-  const tb=document.querySelector('#btbl tbody'),H=document.getElementById('bossH');
-  if(!wom){tb.innerHTML='<tr><td colspan="5" class="dim">'+(live==='off'?'Boss data needs Wise Old Man.':'Loading…')+'</td></tr>';return}
-  const B=wom.latestSnapshot.data.bosses,G=EG&&EG.bosses,all=period==='all';
-  const list=Object.keys(B).filter(k=>B[k].kills>0).sort((a,b)=>B[b].kills-B[a].kills);
-  const nm=k=>k.split('_').map(w=>w==='of'||w==='the'?w:cap(w)).join(' ');
-  H.textContent='Bosses ('+(all?'all time':PER.find(p=>p[0]===period)[1].toLowerCase())+')';
-  if(!list.length){tb.innerHTML='<tr><td colspan="5" class="dim">No boss kills on the hiscores.</td></tr>';return}
-  const mg=G?Math.max(1,...list.map(k=>G[k]?G[k].kills.gained:0)):1;
-  tb.innerHTML=list.map(k=>{const g=G&&G[k]?G[k].kills.gained:null,eh=all?B[k].ehb:(G&&G[k]?G[k].ehb.gained:null),rg=G&&G[k]?(-G[k].rank.gained||0):null;
-    return '<tr><td>'+esc(nm(k))+'</td><td>'+fmt(B[k].kills)+'</td><td class="'+(g==null?'dim':green(g,mg))+'">'+(all?'–':g==null?'…':(g>0?'+':'')+fmt(g))+'</td><td class="hideS'+(all||rg==null?'':rg>0?'" style="color:#3c3':rg<0?' neg':'')+'">'+(all?(B[k].rank>0?fmt(B[k].rank):'–'):rg==null?'…':(rg>0?'+':'')+fmt(rg))+'</td><td>'+(eh==null?'…':f2(eh))+'</td></tr>'}).join('');
-}
-function records(){ // best gain in any rolling window, per series: REC[w][s+1]=[gain,endTime]
-  const n=rows.length,T=rows.map(r=>r[0]),out=RW.map(()=>[]);
-  for(let s=-1;s<SK.length;s++){const V=rows.map(r=>val(r,s));
-    RW.forEach(([,L],w)=>{let i=0,best=0,bt=0;for(let j=0;j<n;j++){while(T[j]-T[i]>L)i++;const g=V[j]-V[i];if(g>best){best=g;bt=T[j]}}out[w][s+1]=[best,bt]})}
-  REC=out;
-}
+function etMidnight(){const now=new Date(),p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now))p[x.type]=+x.value;
+  const wall=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second),off=Math.round((wall-now.getTime())/60000)*60000;return (Date.UTC(p.year,p.month-1,p.day)-off)/1000}
+const P=()=>PER.find(p=>p[0]===period);
+function cutoff(){if(period==='today')return etMidnight();if(period==='all')return rows.length?rows[0][0]:0;return Date.now()/1000-P()[2]}
+function base(cut){let b=null;for(const r of rows){if(r[0]<=cut)b=r;else break}return b||rows[0]}
+function green(g,max){if(g<0)return'neg';if(!g)return'z';const f=Math.min(1,Math.log10(g+1)/Math.log10(max+1));return 'g" style="color:hsl(110,100%,'+(36+f*14)+'%)'}
+function records(){const n=rows.length,T=rows.map(r=>r[0]),out=RW.map(()=>[]);
+  for(let s=-1;s<SK.length;s++){const V=rows.map(r=>val(r,s));RW.forEach(([,L],w)=>{let i=0,best=0,bt=0;for(let j=0;j<n;j++){while(T[j]-T[i]>L)i++;const g=V[j]-V[i];if(g>best){best=g;bt=T[j]}}out[w][s+1]=[best,bt]})}
+  REC=out}
+function gkey(){return view==='current'?'cur':period+':'+Math.floor(cutoff()/300)}
 function render(){
   if(!rows.length)return;if(!REC)records();
-  const last=rows[rows.length-1],cut=range(),b=base(cut),P=PER.find(p=>p[0]===period);
-  const rw=RW.findIndex(x=>x[1]===P[3]);document.getElementById('recH').textContent=RW[rw][0]+' Record';
+  const last=rows[rows.length-1],cut=cutoff(),b=base(cut),cur=view==='current';
+  const rw=RW.findIndex(x=>x[1]===P()[3]),tbl=document.getElementById('tbl'),closed=tbl.classList.contains('norec');
+  document.getElementById('recH').textContent=cur?'':closed?'R':'Record';
   const gains=SK.map((_,i)=>last[i+1]-b[i+1]),mg=Math.max(1,...gains),tg=tot(last)-tot(b);
-  const ek=ehpKey(),EG=ehpG[ek],eg=EG&&EG.skills;
-  const ehpCell=i=>{const k=i<0?'overall':SK[i];if(period==='all'){if(!wom)return'<td class="dim">–</td>';const v=i<0?wom.ehp:wom.latestSnapshot.data.skills[k].ehp;return '<td>'+f2(v)+'</td>'}
-    if(!eg)return'<td class="dim">'+(live==='off'?'–':'…')+'</td>';const v=eg[k]?eg[k].ehp.gained:0;return '<td class="'+green(v,i<0?eg.overall.ehp.gained:5)+'">'+(v>0?'+':'')+f2(v)+'</td>'};
-  const rankCell=i=>{const k=i<0?'overall':SK[i];if(period==='all'){if(!wom)return'<td class="hideS dim">–</td>';const v=wom.latestSnapshot.data.skills[k].rank;return '<td class="hideS">'+(v>0?fmt(v):'–')+'</td>'}
-    if(!eg)return'<td class="hideS dim">'+(live==='off'?'–':'…')+'</td>';const g=eg[k]?(-eg[k].rank.gained||0):0;return '<td class="hideS '+(g>0?'g" style="color:#3c3':g<0?'neg':'z')+'">'+(g>0?'+':'')+fmt(g)+'</td>'};
-  const recCell=i=>{const r=REC[rw][i+1];return '<td class="hideS rc">'+(r[0]?fmt(r[0]):'<span class="dim">0</span>')+'</td>'};
-  const tr=(i,name,xp,lvTxt,g)=>'<tr data-i="'+i+'"'+(skill===i?' class="sel"':'')+'><td><img class="ic" alt="" src="'+ICON(i)+'">'+esc(name)+'</td><td>'+fmt(xp)+'</td><td class="'+green(g,i<0?tg:mg)+'">'+(g>0?'+':'')+fmt(g)+'</td>'+rankCell(i)+'<td class="hideS">'+lvTxt+'</td>'+ehpCell(i)+recCell(i)+'</tr>';
-  const lv=(a,d)=>a+(d>0?' <span style="color:#3c3">+'+d+'</span>':'');
-  let h=tr(-1,'>Overall',tot(last),lv(tl(last),tl(last)-tl(b)),tg);
-  SK.forEach((s,i)=>{const L=lvl(last[i+1]);h+=tr(i,cap(s),last[i+1],lv(L,L-lvl(b[i+1])),gains[i])});
+  const D=G[gkey()],ws=wom&&wom.latestSnapshot.data.skills;
+  const nd=()=>'<td class="dim">'+(live==='off'?'–':'…')+'</td>';
+  const rankC=k=>{if(cur){if(!ws)return nd();const v=ws[k].rank;return '<td>'+(v>0?fmt(v):'–')+'</td>'}
+    if(!D)return nd();const g=D.skills[k]?(-D.skills[k].rank.gained||0):0;return '<td class="'+(g>0?'g" style="color:#3c3':g<0?'neg':'z')+'">'+sg(g)+'</td>'};
+  const ehpC=k=>{if(cur){if(!ws)return nd();return '<td>'+f2(ws[k].ehp)+'</td>'}
+    if(!D)return nd();const v=D.skills[k]?D.skills[k].ehp.gained:0;return '<td class="'+green(v,Math.max(.01,D.skills.overall.ehp.gained))+'">'+(v?sg(v,f2):'0')+'</td>'};
+  const recC=(i,g)=>{if(cur)return '<td class="rc"></td>';const r=REC[rw][i+1],hit=period!=='all'&&r[0]>0&&g>=r[0];
+    return '<td class="rc">'+(hit?'<span style="color:#ffd54a" title="Personal record for a '+RW[rw][0].toLowerCase()+'">★ '+fmt(g)+'</span>':r[0]?'<span class="dim">'+fmt(r[0])+'</span>':'')+'</td>'};
+  const row=(i,k,name)=>{const xNow=i<0?tot(last):last[i+1],g=i<0?tg:gains[i];
+    const lvC=cur?'<td>'+(i<0?tlv(last,lvl):lvl(xNow))+'</td>':(()=>{const d=i<0?tlv(last,vlvl)-tlv(b,vlvl):vlvl(xNow)-vlvl(b[i+1]);return '<td class="'+green(d,i<0?50:3)+'">'+sg(d)+'</td>'})();
+    const xC=cur?'<td>'+fmt(xNow)+'</td>':'<td class="'+green(g,i<0?tg:mg)+'">'+sg(g)+'</td>';
+    return '<tr data-i="'+i+'"'+(skill===i?' class="sel"':'')+' title="'+fmt(xNow)+' XP"><td><img class="ic" alt="" src="'+ICON(i)+'">'+esc(name)+'</td>'+xC+rankC(k)+lvC+ehpC(k)+recC(i,g)+'</tr>'};
+  let h=row(-1,'overall','>Overall');SK.forEach((s,i)=>{h+=row(i,s,cap(s))});
+  // EHP row like CML
+  let ehpRow='<tr><td><img class="ic" alt="" src="'+ICON(-2)+'">EHP</td>';
+  if(cur){ehpRow+=wom?'<td>'+f2(wom.ehp)+'</td><td>'+fmt(wom.latestSnapshot.data.computed.ehp.rank)+'</td><td></td><td></td><td class="rc"></td>':'<td class="dim">–</td><td></td><td></td><td></td><td class="rc"></td>'}
+  else{const c=D&&D.computed&&D.computed.ehp;ehpRow+=c?'<td class="'+green(c.value.gained,50)+'">'+sg(c.value.gained,f2)+'</td><td class="'+((-c.rank.gained||0)>0?'g" style="color:#3c3':(-c.rank.gained||0)<0?'neg':'z')+'">'+sg(-c.rank.gained||0)+'</td><td></td><td></td><td class="rc"></td>':nd()+nd()+'<td></td><td></td><td class="rc"></td>'}
+  h+=ehpRow+'</tr>';
   document.querySelector('#tbl tbody').innerHTML=h;
-  const since=period==='all'?dstr(rows[0][0]):period==='today'?'midnight ET':new Date(b[0]*1000).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
-  document.getElementById('info').innerHTML='Satellite<br>Showing: '+esc(P[1])+'<br><b>Since</b>: '+esc(since)+'<br><b>Earliest</b>: '+esc(dstr(rows[0][0]))+'<br><b>Checked</b>: '+esc(ago(last[0]))+'<br><button class="upd" id="upd"'+(live==='off'||live==='busy'?' disabled':'')+'>'+(live==='busy'?'UPDATING…':'CLICK TO UPDATE')+'</button>'+(liveMsg?'<br><span style="font-size:12px;color:#ccc">'+esc(liveMsg)+'</span>':'');
-  document.getElementById('per').innerHTML=PER.map(p=>'<li'+(p[0]===period?' class="on"':'')+'><button data-p="'+p[0]+'">'+p[1]+(p[0]==='today'?' <small>(ET)</small>':'')+'</button></li>').join('');
-  document.getElementById('rec').innerHTML=RW.map(([n],w)=>{const r=REC[w][0];return '<li>'+n+': '+fmt(r[0])+(r[1]?' <small>('+esc(dstr(r[1]))+')</small>':'')+'</li>'}).join('');
-  document.getElementById('dat').innerHTML='<li><span>Data points</span>: '+fmt(rows.length)+'</li>'+(wom?'<li><span>EHP</span>: '+f2(wom.ehp)+(wom.latestSnapshot.data.computed&&wom.latestSnapshot.data.computed.ehp?' (#'+fmt(wom.latestSnapshot.data.computed.ehp.rank)+')':'')+'</li><li><span>EHB</span>: '+f2(wom.ehb)+'</li>':'')+'<li><span>First tracked</span>: Aug 21, 2016</li><li><span>Total XP</span>: '+fmt(tot(last))+'</li>';
-  bosses(EG);draw();
-  if(period!=='all'&&!eg&&live==='on')loadEhp();
+  let chg=last[0];for(let j=rows.length-1;j>0;j--){if(tot(rows[j])!==tot(rows[j-1])){chg=rows[j][0];break}}
+  const now=Date.now()/1000;
+  const showing=cur?'Showing current stats':period==='today'?'Showing today (since 12:00 AM ET)':'Showing last '+dur(now-(period==='all'?rows[0][0]:cut));
+  document.getElementById('info').innerHTML='<span class="nm">Satellite</span><br>'+esc(showing)+'<br><u>Earliest</u>: '+dur(now-rows[0][0])+' ago<br><u>Checked</u>: '+dur(now-last[0])+' ago<br><u>Changed</u>: '+dur(now-chg)+' ago<br><button class="upd" id="upd"'+(live==='off'||live==='busy'?' disabled':'')+'>'+(live==='busy'?'UPDATING…':'CLICK TO UPDATE')+'</button>'+(liveMsg?'<br><span style="font-size:12px;color:#ccc">'+esc(liveMsg)+'</span>':'');
+  document.getElementById('per').innerHTML=PER.map(p=>'<li'+(p[0]===period&&!cur?' class="on"':'')+'><button data-p="'+p[0]+'">'+p[1]+(p[0]==='today'?' <span class="dim">(ET)</span>':'')+'</button></li>').join('');
+  document.getElementById('rec').innerHTML=RW.map(([n],w)=>{const r=REC[w][0];return '<li title="'+(r[1]?esc(dstr(r[1])):'')+'">'+n+': '+fmt(r[0])+'</li>'}).join('');
+  document.getElementById('dat').innerHTML='<li>Data points: '+fmt(rows.length)+'</li>'+(wom?'<li>EHP: '+fmt(wom.ehp)+' (#'+fmt(wom.latestSnapshot.data.computed.ehp.rank)+')</li><li>EHB: '+fmt(wom.ehb)+'</li>':'')+'<li>First tracked: August 21, 2016, 4:05 AM</li><li>Total XP: '+fmt(tot(last))+'</li>';
+  document.querySelectorAll('.nav [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===view));
+  bosses(D,cur);draw();
+  if(!D&&live==='on')loadGained();
+}
+function bosses(D,cur){
+  const tb=document.querySelector('#btbl tbody'),H=document.getElementById('bossH');
+  if(!wom){tb.innerHTML='<tr><td colspan="4" class="dim">'+(live==='off'?'Boss data needs Wise Old Man.':'Loading…')+'</td></tr>';return}
+  const B=wom.latestSnapshot.data.bosses,GB=D&&D.bosses;
+  const list=Object.keys(B).filter(k=>B[k].kills>0).sort((a,b)=>B[b].kills-B[a].kills);
+  const nm=k=>k.split('_').map(w=>w==='of'||w==='the'?w:cap(w)).join(' ');
+  H.textContent=cur?'Bosses (current)':'Bosses ('+P()[1].toLowerCase()+')';
+  if(!list.length){tb.innerHTML='<tr><td colspan="4" class="dim">No boss kills on the hiscores.</td></tr>';return}
+  const mg=GB?Math.max(1,...list.map(k=>GB[k]?GB[k].kills.gained:0)):1;
+  tb.innerHTML=list.map(k=>{if(cur)return '<tr><td>'+esc(nm(k))+'</td><td>'+fmt(B[k].kills)+'</td><td>'+(B[k].rank>0?fmt(B[k].rank):'–')+'</td><td>'+f2(B[k].ehb)+'</td></tr>';
+    const x=GB&&GB[k];if(!x)return '<tr><td>'+esc(nm(k))+'</td><td class="dim">…</td><td class="dim">…</td><td class="dim">…</td></tr>';
+    const g=x.kills.gained,rg=-x.rank.gained||0;
+    return '<tr><td>'+esc(nm(k))+'</td><td class="'+green(g,mg)+'">'+sg(g)+'</td><td class="'+(rg>0?'g" style="color:#3c3':rg<0?'neg':'z')+'">'+sg(rg)+'</td><td class="'+green(x.ehb.gained,1)+'">'+(x.ehb.gained?sg(x.ehb.gained,f2):'0')+'</td></tr>'}).join('');
 }
 const svg=document.getElementById('g'),tip=document.getElementById('tip'),fig=document.getElementById('fig');let pts=[];
 function draw(){
   const W=svg.clientWidth,H=svg.clientHeight;if(!W||!rows.length)return;
-  const b=base(range());const data=rows.filter(r=>r[0]>=b[0]);if(data.length<2)data.unshift(rows[Math.max(0,rows.indexOf(b)-1)]);
-  const L=W<520?8:92,R=8,T=30,B=26,pw=W-L-R,ph=H-T-B;
+  const cur=view==='current',b=cur?rows[0]:base(cutoff());const data=rows.filter(r=>r[0]>=b[0]);if(data.length<2)data.unshift(rows[Math.max(0,rows.indexOf(b)-1)]);
+  const L=W<480?8:88,R=6,T=28,B=24,pw=W-L-R,ph=H-T-B;
   const t0=data[0][0],t1=Math.max(Date.now()/1000,data[data.length-1][0]);
   const vs=data.map(r=>val(r,skill));let v0=Math.min(...vs),v1=Math.max(...vs);if(v1===v0){v1+=1;v0-=1}
-  const st=nice((v1-v0)/6);v0=Math.floor(v0/st)*st;v1=Math.ceil(v1/st)*st;
+  const st=nice((v1-v0)/7);v0=Math.floor(v0/st)*st;v1=Math.ceil(v1/st)*st;
   const X=t=>L+(t-t0)/(t1-t0)*pw,Y=v=>T+ph-(v-v0)/(v1-v0)*ph;let s='';
-  for(let v=v0;v<=v1+st/2;v+=st){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#555"/>';if(W>=520)s+='<text x="'+(L-6)+'" y="'+(Y(v)+4)+'" fill="#bbb" font-size="12" text-anchor="end">'+fmt(v)+'</text>'}
-  for(const [t,lab] of xt(t0,t1,W<520?4:9))s+='<line x1="'+X(t)+'" x2="'+X(t)+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="#444"/><text x="'+X(t)+'" y="'+(H-8)+'" fill="#bbb" font-size="12" text-anchor="middle">'+esc(lab)+'</text>';
+  for(let v=v0;v<=v1+st/2;v+=st){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#666"/>';if(W>=480)s+='<text x="'+(L-5)+'" y="'+(Y(v)+4)+'" fill="#bbb" font-size="12" text-anchor="end">'+fmt(v)+'</text>'}
+  for(const [t,lab] of xt(t0,t1,W<480?4:10))s+='<line x1="'+X(t)+'" x2="'+X(t)+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="#555"/><text x="'+X(t)+'" y="'+(H-7)+'" fill="#bbb" font-size="12" text-anchor="middle">'+esc(lab)+'</text>';
   if(NAME_CHANGE>t0&&NAME_CHANGE<t1){const x=X(NAME_CHANGE),lf=x-L>150;s+='<line x1="'+x+'" x2="'+x+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="#f5deb3" stroke-dasharray="4 3"/><text x="'+(lf?x-4:x+4)+'" y="'+(T+14)+'" fill="#f5deb3" font-size="11" text-anchor="'+(lf?'end':'start')+'">renamed to Satellite</text>'}
   const step=Math.max(1,Math.floor(data.length/2000));pts=data.filter((_,i)=>i%step===0||i===data.length-1).map(r=>[X(r[0]),Y(val(r,skill)),r]);
   s+='<polyline fill="none" stroke="#3366cc" stroke-width="2.5" stroke-linejoin="round" points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/><circle id="hc" r="4" fill="#3366cc" stroke="#fff" stroke-width="1.5" style="display:none"/>';
-  s+='<rect x="'+L+'" y="6" width="'+Math.min(pw,320)+'" height="20" fill="#1a1a1a"/><text x="'+(L+6)+'" y="21" fill="#fff" font-size="13" font-weight="bold">'+esc(skill<0?'Overall':cap(SK[skill]))+' XP ('+esc(PER.find(p=>p[0]===period)[1])+')</text>';
+  const span=cur?'all time':period==='today'?'today':P()[1].toLowerCase();
+  s+='<rect x="0" y="0" width="'+Math.min(W,360)+'" height="24" fill="#222"/><text x="7" y="17" fill="#fff" font-size="12.5" font-weight="bold">'+esc((skill<0?'Overall':cap(SK[skill]))+' XP ('+span+')')+'</text>';
   svg.innerHTML=s;
 }
 function nice(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const f=x/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
@@ -188,42 +213,44 @@ fig.addEventListener('pointermove',e=>{if(!pts.length)return;const rc=svg.getBou
   tip.textContent=new Date(p[2][0]*1000).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+'  —  '+fmt(val(p[2],skill))+' XP';
   tip.style.left=Math.min(p[0]+10,rc.width-tip.offsetWidth-4)+'px';tip.style.top=Math.max(4,p[1]-34)+'px'});
 fig.addEventListener('pointerleave',()=>{tip.style.display='none';const c=document.getElementById('hc');if(c)c.style.display='none'});
-document.addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){period=p.dataset.p;render();return}
-  const r=e.target.closest('tr[data-i]');if(r){skill=+r.dataset.i;render();return}if(e.target.id==='upd')update()});
+const tblEl=document.getElementById('tbl');
+try{if(localStorage.getItem('satxp_rec')==='1')tblEl.classList.remove('norec')}catch(e){}
+document.addEventListener('click',e=>{
+  const p=e.target.closest('[data-p]');if(p){period=p.dataset.p;view='track';render();return}
+  const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
+  const go=e.target.closest('[data-go]');if(go){document.getElementById(go.dataset.go).scrollIntoView({behavior:'smooth'});return}
+  if(e.target.id==='recH'&&view==='track'){const open=!tblEl.classList.toggle('norec');try{localStorage.setItem('satxp_rec',open?'1':'0')}catch(e){}render();return}
+  const r=e.target.closest('#tbl tr[data-i]');if(r){skill=+r.dataset.i;render();return}
+  if(e.target.id==='upd')update(false)});
 const ro=new ResizeObserver(draw);ro.observe(svg);
 const API='https://api.wiseoldman.net/v2/players/satellite';
 function toRow(s){return [Math.round(new Date(s.createdAt)/1000),...SK.map(k=>Math.max(0,s.data.skills[k]?s.data.skills[k].experience:0))]}
-function ehpKey(){const c=range();return period==='all'?'all':period+':'+Math.floor(c/300)}
-async function loadEhp(){const k=ehpKey();if(ehpBusy[k])return;ehpBusy[k]=1;
-  try{const s=new Date(range()*1000).toISOString(),e=new Date(Date.now()+60000).toISOString();const r=await fetch(API+'/gained?startDate='+s+'&endDate='+e);if(!r.ok)throw 0;const j=await r.json();ehpG[k]=j.data;render()}catch(e){ehpBusy[k]=0}}
+async function loadGained(){const k=gkey();if(busy[k])return;busy[k]=1;
+  if(k==='cur'){G[k]={skills:{},bosses:{}};render();return}
+  try{const s=new Date(cutoff()*1000).toISOString(),e=new Date(Date.now()+60000).toISOString();const r=await fetch(API+'/gained?startDate='+s+'&endDate='+e);if(!r.ok)throw 0;const j=await r.json();G[k]=j.data;render()}catch(e){busy[k]=0}}
 async function pull(){
   const from=new Date((rows[rows.length-1][0]+1)*1000).toISOString(),to=new Date(Date.now()+60000).toISOString();let got=[];
   for(let off=0;off<1000;off+=50){const r=await fetch(API+'/snapshots?startDate='+from+'&endDate='+to+'&limit=50&offset='+off);if(!r.ok)throw new Error('Wise Old Man returned '+r.status);const j=await r.json();got=got.concat(j.map(toRow));if(j.length<50)break}
   if(got.length){merge(got);try{localStorage.setItem(LS,JSON.stringify(rows.slice(-300).filter(r=>r[0]>histEnd)))}catch(e){}}
   try{const r=await fetch(API);if(r.ok)wom=await r.json()}catch(e){}
-  ehpG={};ehpBusy={};return got.length;
+  G={};busy={};return got.length;
 }
-let histEnd=0;
 async function loadHist(){const r=await fetch('history.txt',{cache:'no-cache'});if(!r.ok)throw new Error('history '+r.status);const txt=await r.text();let t=0;const cur=Array(SK.length).fill(0),out=[];
   for(const line of txt.split('\n')){if(!line)continue;const [a,b]=line.split(';');t+=parseInt(a,36);if(b)for(const p of b.split(',')){const [i,x]=p.split(':');cur[parseInt(i,36)]+=parseInt(x,36)}out.push([t,...cur])}
-  histEnd=t;merge(out);}
-const recD=document.getElementById('recD'),tbl=document.getElementById('tbl');
-try{if(localStorage.getItem('satxp_rec')==='1')recD.open=true}catch(e){}
-tbl.classList.toggle('norec',!recD.open);
-recD.addEventListener('toggle',()=>{tbl.classList.toggle('norec',!recD.open);try{localStorage.setItem('satxp_rec',recD.open?'1':'0')}catch(e){}});
+  histEnd=t;merge(out)}
 const note=document.getElementById('note');
 async function start(){
   try{await loadHist()}catch(e){note.innerHTML='<b>Could not load history.txt.</b> Open this page from the website so its history file loads.';return}
   try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(Array.isArray(c))merge(c)}catch(e){}
   note.innerHTML='Loaded '+fmt(rows.length)+' data points. Checking Wise Old Man…';render();
   try{const n=await pull();live='on';note.innerHTML='<b>Live.</b> Pulled '+n+' new data point'+(n===1?'':'s')+' from Wise Old Man.'}
-  catch(e){live='off';note.innerHTML='<b>Saved data</b> through '+esc(dstr(rows[rows.length-1][0]))+'. Could not reach Wise Old Man, so live updates and EHP are off.'}
+  catch(e){live='off';note.innerHTML='<b>Saved data</b> through '+esc(dstr(rows[rows.length-1][0]))+'. Could not reach Wise Old Man, so live updates, rank and EHP are off.'}
   render();
-  if(live==='on')update(); // ask Wise Old Man to re-check the hiscores every time the page opens
+  if(live==='on')update(true); // ask Wise Old Man to re-check the hiscores every time the page opens
 }
-async function update(){live='busy';liveMsg='';render();
+async function update(auto){live='busy';liveMsg='';render();
   try{const r=await fetch(API,{method:'POST'});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||('status '+r.status))}
-    const n=await pull();liveMsg='Updated from the hiscores. '+n+' new point'+(n===1?'':'s')+'.'}catch(e){liveMsg='Update failed: '+e.message}
+    const n=await pull();liveMsg='Updated from the hiscores. '+n+' new point'+(n===1?'':'s')+'.'}catch(e){liveMsg=auto?'':'Update failed: '+e.message}
   live='on';render()}
 setInterval(async()=>{if(live!=='on'||document.hidden)return;try{const n=await pull();if(n)note.innerHTML='<b>Live.</b> Pulled '+n+' new data point'+(n===1?'':'s')+' at '+esc(new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))+'.';render()}catch(e){}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&live==='on')pull().then(()=>render()).catch(()=>{})});

@@ -198,6 +198,9 @@ async function update(){
   render();
 }
 render();start();
+// auto-refresh: pull new data every 5 minutes while the page is open and visible
+setInterval(async()=>{if(live!=='on'||document.hidden)return;try{const n=await pull();if(n){note.innerHTML='<b>Live.</b> Pulled '+n+' new data point'+(n===1?'':'s')+' at '+esc(new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))+'.';render()}}catch(e){}},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&live==='on')pull().then(n=>{if(n)render()}).catch(()=>{})});
 }
 </script>
 </body></html>

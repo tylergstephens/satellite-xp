@@ -111,6 +111,8 @@ const LS='satxp_live_v1';
 const PER=[['today','Today',0,86400],['day','Day',86400,86400],['week','Week',604800,604800],['month','Month',2592000,2592000],['year','Year',31536000,31536000],['all','All Time',0,31536000]];
 const RAIDS=['chambers_of_xeric','chambers_of_xeric_challenge_mode','theatre_of_blood','theatre_of_blood_hard_mode','tombs_of_amascut','tombs_of_amascut_expert','the_fractured_archive'];
 const NM={chambers_of_xeric_challenge_mode:'Chambers of Xeric (CM)',theatre_of_blood_hard_mode:'Theatre of Blood (Hard)',tombs_of_amascut_expert:'Tombs of Amascut (Expert)',kreearra:"Kree'arra",kril_tsutsaroth:"K'ril Tsutsaroth",vetion:"Vet'ion",tzkal_zuk:'TzKal-Zuk',tztok_jad:'TzTok-Jad',phosanis_nightmare:"Phosani's Nightmare",dagannoth_prime:'Dagannoth Prime',thermonuclear_smoke_devil:'Thermonuclear Smoke Devil'};
+const BI={kreearra:"Kree'arra_icon.png",kril_tsutsaroth:"K'ril_Tsutsaroth_icon.png",tzkal_zuk:'TzKal-Zuk_icon.png',nightmare:'The_Nightmare_icon.png',vetion:"Vet'ion_icon.png",tztok_jad:'TzTok-Jad_icon.png',the_gauntlet:'Youngllef.png',brutus:'Brutus_Boss_icon.png',spindel:'Venenatis_spiderling.png',artio:'Callisto_cub.png',mimic:'The_Mimic_icon.png',the_corrupted_gauntlet:'Youngllef.png',tombs_of_amascut:"Tumeken's_guardian.png",barrows_chests:'Barrows_Brothers_icon.png',phosanis_nightmare:'The_Nightmare_icon.png',theatre_of_blood:"Lil'_Zik.png",theatre_of_blood_hard_mode:"Lil'_Zik.png",chambers_of_xeric:'Olmlet.png',calvarion:"Vet'ion_icon.png",tombs_of_amascut_expert:'Tombs_of_Amascut_-_Expert_Mode_icon.png',thermonuclear_smoke_devil:'Thermonuclear_smoke_devil_icon.png',lunar_chests:'Moon_key.png'};
+const BICON=k=>'https://oldschool.runescape.wiki/images/'+(BI[k]||k.split('_').map((w,j)=>j&&(w==='of'||w==='the')?w:cap(w)).join('_')+'_icon.png');
 const RW=[['Day',86400],['Week',604800],['Month',2592000],['Year',31536000]];
 let period='week',view='track',skill=-1,live='pending',liveMsg='',REC=null,wom=null,G={},busy={},histEnd=0;
 const XPT=[0];for(let l=1,p=0;l<126;l++){p+=Math.floor(l+300*Math.pow(2,l/7));XPT.push(Math.floor(p/4))}
@@ -183,10 +185,10 @@ function bosses(D){
   const kc=k=>Math.max(0,B[k].kills);
   const mg=GB?Math.max(1,...list.map(k=>GB[k]?GB[k].kills.gained:0)):1;
   const dim='<td class="dim">'+(live==='off'?'–':'…')+'</td>';
-  tb.innerHTML=list.map(k=>{const x=GB&&GB[k],head='<tr><td>'+esc(nm(k))+'</td><td>'+fmt(kc(k))+'</td>',rk='<td>'+(B[k].rank>0?fmt(B[k].rank):'–')+'</td>';
+  tb.innerHTML=list.map(k=>{const x=GB&&GB[k],head='<tr><td><img class="ic" alt="" src="'+BICON(k)+'">'+esc(nm(k))+'</td><td>'+fmt(kc(k))+'</td>',rk='<td>'+(B[k].rank>0?fmt(B[k].rank):'–')+'</td>';
     if(!x)return head+dim+rk+'<td class="hideS dim">'+(live==='off'?'–':'…')+'</td>'+dim+'</tr>';
     const g=x.kills.gained,rg=-x.rank.gained||0;
-    return head+'<td class="'+green(g,mg)+'">'+sg(g)+'</td>'+rk+'<td class="hideS '+(rg>0?'g" style="color:#3c3':rg<0?'neg':'z')+'">'+sg(rg)+'</td><td class="'+green(x.ehb.gained,1)+'">'+(x.ehb.gained?sg(x.ehb.gained,f2):'0')+'</td></tr>'}).join('')+(isR?(()=>{const T=list.reduce((a,k)=>a+kc(k),0),TG=GB?list.reduce((a,k)=>a+(GB[k]?GB[k].kills.gained:0),0):null,TE=GB?list.reduce((a,k)=>a+(GB[k]?GB[k].ehb.gained:0),0):null;return '<tr><td>All raids</td><td>'+fmt(T)+'</td>'+(TG==null?dim:'<td class="'+green(TG,TG||1)+'">'+sg(TG)+'</td>')+'<td></td><td class="hideS"></td>'+(TE==null?dim:'<td>'+(TE?sg(TE,f2):'0')+'</td>')+'</tr>'})():'');
+    return head+'<td class="'+green(g,mg)+'">'+sg(g)+'</td>'+rk+'<td class="hideS '+(rg>0?'g" style="color:#3c3':rg<0?'neg':'z')+'">'+sg(rg)+'</td><td class="'+green(x.ehb.gained,1)+'">'+(x.ehb.gained?sg(x.ehb.gained,f2):'0')+'</td></tr>'}).join('')+(isR?(()=>{const T=list.reduce((a,k)=>a+kc(k),0),TG=GB?list.reduce((a,k)=>a+(GB[k]?GB[k].kills.gained:0),0):null,TE=GB?list.reduce((a,k)=>a+(GB[k]?GB[k].ehb.gained:0),0):null;return '<tr><td><img class="ic" alt="" src="'+ICON(-1)+'">All raids</td><td>'+fmt(T)+'</td>'+(TG==null?dim:'<td class="'+green(TG,TG||1)+'">'+sg(TG)+'</td>')+'<td></td><td class="hideS"></td>'+(TE==null?dim:'<td>'+(TE?sg(TE,f2):'0')+'</td>')+'</tr>'})():'');
 }
 const svg=document.getElementById('g'),tip=document.getElementById('tip'),fig=document.getElementById('fig');let pts=[];
 function draw(){

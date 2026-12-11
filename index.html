@@ -82,7 +82,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 #gform{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px;align-items:center}
 #gform select,#gform input{background:#111;color:#fff;border:1px solid #555;font:inherit;font-weight:normal;padding:5px 6px;min-height:32px;font-size:15px}
 #gform input{width:120px}#gform button{background:#3c3;color:#000;border:0;font:inherit;padding:6px 12px;cursor:pointer;min-height:32px}
-.gdel{background:none;border:0;color:#888;cursor:pointer;font:inherit;padding:0 4px}.gdel:hover{color:#ff2a2a}
+.gdel{background:none;border:0;color:#888;cursor:pointer;font:inherit;padding:0 4px;min-height:26px}.gdel:hover{color:#ff2a2a}.gmv{font-size:11px}.gmv:hover{color:#3c3}
 .gnote{font-weight:normal;color:#aaa;font-size:12px;margin-top:6px}
 @media(max-width:520px){.fig{height:300px}}
 </style>
@@ -198,7 +198,7 @@ function goalsRender(){
   if(view!=='goals')return;const last=rows[rows.length-1],b30=base(Date.now()/1000-30*86400),days=Math.max(1,(last[0]-b30[0])/86400);
   const h=goals.map(([i,tg],gi)=>{const cur=val(last,i),pace=(cur-val(b30,i))/days,left=Math.max(0,tg-cur),pct=Math.min(100,cur/tg*100);
     let eta;if(!left)eta='<span class="done">\u2605 Done</span>';else if(pace<=0)eta='<span class="dim">No XP in last 30 days</span>';else{const d=Math.ceil(left/pace);eta=d>3650?'10+ years':'<span title="in '+fmt(d)+' days">'+esc(new Date(Date.now()+d*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))+'</span>'}
-    return '<tr><td><img class="ic" alt="" src="'+ICON(i)+'">'+esc(short(tg)+' '+(i<0?'Total XP':cap(SK[i])))+'</td><td>'+fmt(cur)+'</td><td>'+(left?fmt(left):'<span class="done">0</span>')+'</td><td style="text-align:left"><span class="bar"><span style="width:'+pct.toFixed(2)+'%'+(left?'':';background:#ffd54a')+'"></span></span>'+pct.toFixed(1)+'%</td><td class="hideS">'+(pace>0?fmt(pace):'0')+'</td><td>'+eta+'</td><td><button class="gdel" data-gdel="'+gi+'" title="Remove goal">\u2715</button></td></tr>'}).join('');
+    return '<tr><td><img class="ic" alt="" src="'+ICON(i)+'">'+esc(short(tg)+' '+(i<0?'Total XP':cap(SK[i])))+'</td><td>'+fmt(cur)+'</td><td>'+(left?fmt(left):'<span class="done">0</span>')+'</td><td style="text-align:left"><span class="bar"><span style="width:'+pct.toFixed(2)+'%'+(left?'':';background:#ffd54a')+'"></span></span>'+pct.toFixed(1)+'%</td><td class="hideS">'+(pace>0?fmt(pace):'0')+'</td><td>'+eta+'</td><td style="white-space:nowrap"><button class="gdel gmv" data-gmv="'+gi+':-1" title="Move up"'+(gi?'':' style="visibility:hidden"')+'>\u25B2</button><button class="gdel gmv" data-gmv="'+gi+':1" title="Move down"'+(gi<goals.length-1?'':' style="visibility:hidden"')+'>\u25BC</button><button class="gdel" data-gdel="'+gi+'" title="Remove goal">\u2715</button></td></tr>'}).join('');
   document.getElementById('goals').innerHTML='<div class="tw"><table id="gtbl"><thead><tr><th>Goal</th><th>Current</th><th>Left</th><th style="text-align:left">Progress</th><th class="hideS">XP/day</th><th>Est. finish</th><th></th></tr></thead><tbody>'+(h||'<tr><td colspan="7" class="dim">No goals yet. Add one below.</td></tr>')+'</tbody></table></div>'
     +'<form id="gform"><select id="gsk" aria-label="Skill"><option value="-1">Total XP</option>'+SK.map((s,i)=>'<option value="'+i+'">'+cap(s)+'</option>').join('')+'</select><input id="gxp" aria-label="Target XP" placeholder="e.g. 200m" inputmode="decimal"><button type="submit">Add goal</button></form>'
     +'<div class="gnote">XP/day is your average over the last 30 days; the finish date assumes you keep that pace. Goals are saved in this browser. Type targets like 50m, 1.5b or 13,034,431.</div>';
@@ -255,6 +255,7 @@ document.addEventListener('click',e=>{
   const p=e.target.closest('[data-p]');if(p){win=null;period=p.dataset.p;if(view==='current')view='track';render();return}
   const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
   if(e.target.id==='recH'&&view==='track'){const open=!tblEl.classList.toggle('norec');try{localStorage.setItem('satxp_rec',open?'1':'0')}catch(e){}render();return}
+  const gm=e.target.closest('[data-gmv]');if(gm){const [a,d]=gm.dataset.gmv.split(':').map(Number),b=a+d;if(b>=0&&b<goals.length){[goals[a],goals[b]]=[goals[b],goals[a]];saveG();render()}return}
   const gd=e.target.closest('[data-gdel]');if(gd){goals.splice(+gd.dataset.gdel,1);saveG();render();return}
   const r=e.target.closest('#tbl tr[data-i]');if(r){skill=+r.dataset.i;render();return}
   if(e.target.id==='upd')update(false)});

@@ -146,11 +146,11 @@ function render(){
   document.getElementById('recH').textContent=cur?'':closed?'R':'Record';
   const gains=SK.map((_,i)=>last[i+1]-b[i+1]),mg=Math.max(1,...gains),tg=tot(last)-tot(b);
   const D=G[gkey()],ws=wom&&wom.latestSnapshot.data.skills;
-  const nd=()=>'<td class="dim">'+(live==='off'?'–':'…')+'</td>';
+  const nd=()=>'<td class="dim">'+(live==='off'||(D&&D.none)?'–':'…')+'</td>';
   const rankC=k=>{if(cur){if(!ws)return nd();const v=ws[k].rank;return '<td>'+(v>0?fmt(v):'–')+'</td>'}
-    if(!D)return nd();const g=D.skills[k]?(-D.skills[k].rank.gained||0):0;return '<td class="'+(g>0?'g" style="color:#3c3':g<0?'neg':'z')+'">'+sg(g)+'</td>'};
+    if(!D||D.none)return nd();const g=D.skills[k]?(-D.skills[k].rank.gained||0):0;return '<td class="'+(g>0?'g" style="color:#3c3':g<0?'neg':'z')+'">'+sg(g)+'</td>'};
   const ehpC=k=>{if(cur){if(!ws)return nd();return '<td>'+f2(ws[k].ehp)+'</td>'}
-    if(!D)return nd();const v=D.skills[k]?D.skills[k].ehp.gained:0;return '<td class="'+green(v,Math.max(.01,D.skills.overall.ehp.gained))+'">'+(v?sg(v,f2):'0')+'</td>'};
+    if(!D||D.none)return nd();const v=D.skills[k]?D.skills[k].ehp.gained:0;return '<td class="'+green(v,Math.max(.01,D.skills.overall.ehp.gained))+'">'+(v?sg(v,f2):'0')+'</td>'};
   const recC=(i,g)=>{if(cur)return '<td class="rc"></td>';const r=REC[rw][i+1],hit=period!=='all'&&r[0]>0&&g>=r[0];
     return '<td class="rc">'+(hit?'<span style="color:#ffd54a" title="Personal record for a '+RW[rw][0].toLowerCase()+'">★ '+fmt(g)+'</span>':r[0]?'<span class="dim">'+fmt(r[0])+'</span>':'')+'</td>'};
   const row=(i,k,name)=>{const xNow=i<0?tot(last):last[i+1],g=i<0?tg:gains[i];
@@ -170,7 +170,7 @@ function render(){
   document.getElementById('info').innerHTML='<span class="nm">Satellite</span><br>'+esc(showing)+'<br><u>Earliest</u>: '+dur(now-rows[0][0])+' ago<br><u>Checked</u>: '+dur(now-last[0])+' ago<br><u>Changed</u>: '+dur(now-chg)+' ago<br><button class="upd" id="upd"'+(live==='off'||live==='busy'?' disabled':'')+'>'+(live==='busy'?'UPDATING…':'CLICK TO UPDATE')+'</button>'+(liveMsg?'<br><span style="font-size:12px;color:#ccc">'+esc(liveMsg)+'</span>':'');
   document.getElementById('per').innerHTML=PER.map(p=>'<li'+(p[0]===period&&!cur&&!win?' class="on"':'')+'><button data-p="'+p[0]+'">'+p[1]+(p[0]==='today'?' <span class="dim">(ET)</span>':'')+'</button></li>').join('');
   document.getElementById('rec').innerHTML=RW.map(([n],w)=>{const r=REC[w][0];return '<li>'+n+': '+(r[1]?'<a href="#" data-rec="'+w+'" title="'+esc(new Date(r[1]*1000).toLocaleString('en-US',{month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'}))+'"'+(win&&win.w===w&&view==='track'?' style="color:#fff;text-decoration:underline"':'')+'>'+fmt(r[0])+'</a>':fmt(r[0]))+'</li>'}).join('');
-  document.getElementById('dat').innerHTML='<li>Data points: '+fmt(rows.length)+'</li>'+(wom?'<li>EHP: '+fmt(wom.ehp)+' (#'+fmt(wom.latestSnapshot.data.computed.ehp.rank)+')</li><li>EHB: '+fmt(wom.ehb)+'</li>':'')+'<li>First tracked: August 21, 2016, 4:05 AM</li><li>Total XP: '+fmt(tot(last))+'</li>';
+  document.getElementById('dat').innerHTML='<li>Data points: '+fmt(rows.length)+'</li>'+(wom?'<li>EHP: '+fmt(wom.ehp)+' (#'+fmt(wom.latestSnapshot.data.computed.ehp.rank)+')</li><li>EHB: '+fmt(wom.ehb)+'</li>':'')+'<li>First tracked: August 21, 2016, 4:05 AM</li><li>Total XP: '+fmt(tot(rows[rows.length-1]))+'</li>';
   document.querySelectorAll('.nav [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===view));
   document.querySelector('.main').classList.toggle('vb',view==='bosses'||view==='raids');
   bosses(D);draw();
@@ -185,7 +185,7 @@ function bosses(D){
   if(!list.length){tb.innerHTML='<tr><td colspan="6" class="dim">No boss kills on the hiscores.</td></tr>';return}
   const kc=k=>Math.max(0,B[k].kills);
   const mg=GB?Math.max(1,...list.map(k=>GB[k]?GB[k].kills.gained:0)):1;
-  const dim='<td class="dim">'+(live==='off'?'–':'…')+'</td>';
+  const dim='<td class="dim">'+(live==='off'||(D&&D.none)?'–':'…')+'</td>';
   tb.innerHTML=list.map(k=>{const x=GB&&GB[k],head='<tr><td><img class="ic" alt="" src="'+BICON(k)+'">'+esc(nm(k))+'</td><td>'+fmt(kc(k))+'</td>',rk='<td>'+(B[k].rank>0?fmt(B[k].rank):'–')+'</td>';
     if(!x)return head+dim+rk+'<td class="hideS dim">'+(live==='off'?'–':'…')+'</td>'+dim+'</tr>';
     const g=x.kills.gained,rg=-x.rank.gained||0;
@@ -235,7 +235,7 @@ const API='https://api.wiseoldman.net/v2/players/satellite';
 function toRow(s){return [Math.round(new Date(s.createdAt)/1000),...SK.map(k=>Math.max(0,s.data.skills[k]?s.data.skills[k].experience:0))]}
 async function loadGained(){const k=gkey();if(busy[k])return;busy[k]=1;
   if(k==='cur'){G[k]={skills:{},bosses:{}};render();return}
-  try{const s=new Date(cutoff()*1000).toISOString(),e=new Date(win?win.e*1000+60000:Date.now()+60000).toISOString();const r=await fetch(API+'/gained?startDate='+s+'&endDate='+e);if(!r.ok)throw 0;const j=await r.json();G[k]=j.data;render()}catch(e){busy[k]=0}}
+  try{const s=new Date(cutoff()*1000).toISOString(),e=new Date(win?win.e*1000+60000:Date.now()+60000).toISOString();const r=await fetch(API+'/gained?startDate='+s+'&endDate='+e);if(!r.ok)throw 0;const j=await r.json();G[k]=j.data;render()}catch(e){G[k]={skills:{},bosses:{},none:true};render()}}
 async function pull(){
   const from=new Date((rows[rows.length-1][0]+1)*1000).toISOString(),to=new Date(Date.now()+60000).toISOString();let got=[];
   for(let off=0;off<1000;off+=50){const r=await fetch(API+'/snapshots?startDate='+from+'&endDate='+to+'&limit=50&offset='+off);if(!r.ok)throw new Error('Wise Old Man returned '+r.status);const j=await r.json();got=got.concat(j.map(toRow));if(j.length<50)break}

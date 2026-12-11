@@ -40,6 +40,7 @@ td{padding:3px 7px;text-align:right;white-space:nowrap;background:#262626}
 tr:nth-child(even) td{background:#1e1e1e}
 td:first-child{text-align:left;color:#f5deb3;cursor:pointer}
 tr.sel td{background:#33333f}
+.ic{width:20px;height:20px;object-fit:contain;margin-right:6px;vertical-align:-4px}
 .dot{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .z{color:#fff}.neg{color:#ff2a2a}
 .info{font-weight:normal;color:#fff;line-height:1.75}.info b{color:#f5deb3;font-weight:normal}
@@ -113,7 +114,7 @@ function ago(s){const d=Date.now()/1000-s;if(d<3600)return Math.max(1,Math.round
 function render(){
   const last=rows[rows.length-1],b=base(PER.find(p=>p[0]===period)[2]);
   const gains=SK.map((_,i)=>last[i+1]-b[i+1]),mg=Math.max(1,...gains),tg=tot(last)-tot(b);
-  const tr=(i,name,xp,lv,g,lg,c)=>'<tr data-i="'+i+'"'+(skill===i?' class="sel"':'')+'><td><span class="dot" style="background:'+c+'"></span>'+esc(name)+'</td><td>'+fmt(xp)+'</td><td>'+lv+'</td><td class="'+green(g,i<0?tg:mg)+'">'+(g>0?'+':'')+fmt(g)+'</td><td class="hideS '+green(lg,99)+'">'+(lg>0?'+':'')+lg+'</td></tr>';
+  const tr=(i,name,xp,lv,g,lg,c)=>'<tr data-i="'+i+'"'+(skill===i?' class="sel"':'')+'><td><img class="ic" alt="" src="https://oldschool.runescape.wiki/images/'+(i<0?'Stats':SK[i]==='runecrafting'?'Runecraft':SK[i][0].toUpperCase()+SK[i].slice(1))+'_icon.png">'+esc(name)+'</td><td>'+fmt(xp)+'</td><td>'+lv+'</td><td class="'+green(g,i<0?tg:mg)+'">'+(g>0?'+':'')+fmt(g)+'</td><td class="hideS '+green(lg,99)+'">'+(lg>0?'+':'')+lg+'</td></tr>';
   let h=tr(-1,'>Overall',tot(last),tl(last),tg,tl(last)-tl(b),'#3366cc');
   SK.forEach((s,i)=>{h+=tr(i,s[0].toUpperCase()+s.slice(1),last[i+1],lvl(last[i+1]),gains[i],lvl(last[i+1])-lvl(b[i+1]),COL[i])});
   document.querySelector('#tbl tbody').innerHTML=h;

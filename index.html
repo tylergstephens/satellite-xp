@@ -74,7 +74,7 @@ tr.sel td{background:#33333f}
 @media(max-width:520px){.fig{height:320px}}
 </style>
 <div class="gwrap"><div class="fig" id="fig"><svg id="g"></svg><div class="tip" id="tip"></div></div></div>
-<div class="foot">History from 2016 to Dec 3, 2026 was copied from Crystal Math Labs (as Ownyouall6). Newer data comes from <a href="https://wiseoldman.net/players/satellite">Wise Old Man</a>, which reads the official OSRS hiscores.</div>
+<div class="foot">History comes from Crystal Math Labs: Aug 2016 to Dec 3, 2026 as Ownyouall6 (about 6,000 data points) and Dec 4 on as Satellite. Live updates come from <a href="https://wiseoldman.net/players/satellite">Wise Old Man</a>, which reads the official OSRS hiscores.</div>
 </div>
 
 <script>
@@ -185,7 +185,10 @@ async function pull(){
   return got.length;
 }
 const note=document.getElementById('note');
+// full history (CML Ownyouall6 + CML Satellite), packed: base36 time delta;skill:xp delta
+async function loadHist(){try{const r=await fetch('history.txt',{cache:'no-cache'});if(!r.ok)return;const txt=await r.text();let t=0;const cur=Array(SK.length).fill(0),out=[];for(const line of txt.split('\n')){if(!line)continue;const [a,b]=line.split(';');t+=parseInt(a,36);if(b)for(const p of b.split(',')){const [i,x]=p.split(':');cur[parseInt(i,36)]+=parseInt(x,36)}out.push([t,...cur])}merge(out);render()}catch(e){}}
 async function start(){
+  await loadHist();
   try{const n=await pull();live='on';note.innerHTML='<b>Live.</b> Pulled '+n+' new data point'+(n===1?'':'s')+' from Wise Old Man.'}
   catch(e){live='off';note.innerHTML='<b>Saved data</b> through '+esc(new Date(rows[rows.length-1][0]*1000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))+'. Live updates are blocked here; open the downloaded HTML file in Chrome to pull new data.'}
   render();

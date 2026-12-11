@@ -31,7 +31,7 @@ a{color:#f5deb3;text-decoration:none}a:hover{text-decoration:underline}
 <div class="head">
 <svg class="flask" viewBox="0 0 38 42" aria-hidden="true"><path d="M14 3h10v12l10 20c1.5 3-.5 5-3.5 5h-23C4.5 40 2.5 38 4 35l10-20z" fill="#e8e8e8"/><path d="M8.5 27h21l4 8c1 2-.3 3.5-2.5 3.5H7c-2.2 0-3.5-1.5-2.5-3.5z" fill="#3366cc"/><circle cx="16" cy="32" r="1.6" fill="#9cf"/><circle cx="22" cy="29.5" r="1.1" fill="#9cf"/><rect x="12" y="1" width="14" height="3" rx="1" fill="#bbb"/></svg>
 <h1>Satellite XP Tracker</h1></div>
-<div class="nav"><button data-v="track" class="on">Track</button><button data-v="bosses">Bosses</button><button data-v="raids">Raids</button><button data-v="current">Current</button><span class="r">OSRS</span></div>
+<div class="nav"><button data-v="track" class="on">Track</button><button data-v="bosses">Bosses</button><button data-v="raids">Raids</button><button data-v="goals">Goals</button><button data-v="current">Current</button><span class="r">OSRS</span></div>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px;padding:14px 12px 8px 16px}
@@ -64,6 +64,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 <div class="top">
 <div class="tw" id="tw1"><table id="tbl" class="norec"><thead><tr><th>Skill</th><th>XP</th><th>Rank</th><th>Level</th><th>EHP</th><th id="recH" title="Show or hide records">R</th></tr></thead><tbody></tbody></table></div>
 <div class="boss" id="bosses"><div class="tw"><table id="btbl"><thead><tr><th id="bH">Boss</th><th>Kills</th><th>Gained</th><th>Rank</th><th class="hideS">+/-</th><th>EHB</th></tr></thead><tbody></tbody></table></div></div>
+<div id="goals"></div>
 <div class="info" id="info"></div>
 </div>
 
@@ -73,6 +74,16 @@ tr:nth-child(even) td{background:#1e1e1e}
 .tip{position:absolute;pointer-events:none;background:#fff;color:#222;font:12px Arial;padding:5px 7px;border:1px solid #999;white-space:nowrap;display:none}
 #bosses{display:none}.vb #bosses{display:block}.vb #tw1,.vb #fig{display:none}
 #btbl td:first-child{color:#f5deb3;text-align:left}
+#goals{display:none}.vgo #goals{display:block}.vgo #tw1,.vgo #fig,.vgo #info{display:none}.vgo .top{grid-template-columns:minmax(0,1fr)}
+#gtbl td:first-child{color:#f5deb3;text-align:left}#gtbl td,#gtbl th{padding:2px 5px}
+.bar{display:inline-block;width:72px;height:12px;background:#111;border:1px solid #555;vertical-align:-1px;margin-right:6px}
+.bar span{display:block;height:100%;background:#3c3}
+.done{color:#ffd54a}
+#gform{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px;align-items:center}
+#gform select,#gform input{background:#111;color:#fff;border:1px solid #555;font:inherit;font-weight:normal;padding:5px 6px;min-height:32px;font-size:15px}
+#gform input{width:120px}#gform button{background:#3c3;color:#000;border:0;font:inherit;padding:6px 12px;cursor:pointer;min-height:32px}
+.gdel{background:none;border:0;color:#888;cursor:pointer;font:inherit;padding:0 4px}.gdel:hover{color:#ff2a2a}
+.gnote{font-weight:normal;color:#aaa;font-size:12px;margin-top:6px}
 @media(max-width:520px){.fig{height:300px}}
 </style>
 <div class="fig" id="fig"><svg id="g"></svg><div class="tip" id="tip"></div></div>
@@ -85,6 +96,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 <li class="lk"><button data-v="track">Track</button></li>
 <li class="lk"><button data-v="bosses">Bosses</button></li>
 <li class="lk"><button data-v="raids">Raids</button></li>
+<li class="lk"><button data-v="goals">Goals</button></li>
 <li class="lk"><button data-v="current">Current</button></li>
 <li class="lk"><a href="https://wiseoldman.net/players/satellite">Wise Old Man</a></li>
 <li class="lk"><a href="https://secure.runescape.com/m=hiscore_oldschool/hiscorepersonal?user1=Satellite">Hiscores Page</a></li>
@@ -173,8 +185,23 @@ function render(){
   document.getElementById('dat').innerHTML='<li>Data points: '+fmt(rows.length)+'</li>'+(wom?'<li>EHP: '+fmt(wom.ehp)+' (#'+fmt(wom.latestSnapshot.data.computed.ehp.rank)+')</li><li>EHB: '+fmt(wom.ehb)+'</li>':'')+'<li>First tracked: August 21, 2016, 4:05 AM</li><li>Total XP: '+fmt(tot(rows[rows.length-1]))+'</li>';
   document.querySelectorAll('.nav [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===view));
   document.querySelector('.main').classList.toggle('vb',view==='bosses'||view==='raids');
+  document.querySelector('.main').classList.toggle('vgo',view==='goals');goalsRender();
   bosses(D);draw();
   if(!D&&live==='on')loadGained();
+}
+const GL='satxp_goals_v1';let goals=null;try{goals=JSON.parse(localStorage.getItem(GL)||'null')}catch(e){}
+if(!Array.isArray(goals))goals=[[9,200e6],[-1,2e9],[0,100e6],[1,100e6],[6,100e6]];
+const saveG=()=>{try{localStorage.setItem(GL,JSON.stringify(goals))}catch(e){}};
+const parseXP=s=>{s=String(s).trim().toLowerCase().replace(/[,\s]/g,'');const m=s.match(/^(\d+(?:\.\d+)?)([kmb]?)$/);return m?Math.round(parseFloat(m[1])*{'':1,k:1e3,m:1e6,b:1e9}[m[2]]):NaN};
+const short=n=>n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(1)+'M':fmt(n);
+function goalsRender(){
+  if(view!=='goals')return;const last=rows[rows.length-1],b30=base(Date.now()/1000-30*86400),days=Math.max(1,(last[0]-b30[0])/86400);
+  const h=goals.map(([i,tg],gi)=>{const cur=val(last,i),pace=(cur-val(b30,i))/days,left=Math.max(0,tg-cur),pct=Math.min(100,cur/tg*100);
+    let eta;if(!left)eta='<span class="done">\u2605 Done</span>';else if(pace<=0)eta='<span class="dim">No XP in last 30 days</span>';else{const d=Math.ceil(left/pace);eta=d>3650?'10+ years':'<span title="in '+fmt(d)+' days">'+esc(new Date(Date.now()+d*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))+'</span>'}
+    return '<tr><td><img class="ic" alt="" src="'+ICON(i)+'">'+esc(short(tg)+' '+(i<0?'Total XP':cap(SK[i])))+'</td><td>'+fmt(cur)+'</td><td>'+(left?fmt(left):'<span class="done">0</span>')+'</td><td style="text-align:left"><span class="bar"><span style="width:'+pct.toFixed(2)+'%'+(left?'':';background:#ffd54a')+'"></span></span>'+pct.toFixed(1)+'%</td><td class="hideS">'+(pace>0?fmt(pace):'0')+'</td><td>'+eta+'</td><td><button class="gdel" data-gdel="'+gi+'" title="Remove goal">\u2715</button></td></tr>'}).join('');
+  document.getElementById('goals').innerHTML='<div class="tw"><table id="gtbl"><thead><tr><th>Goal</th><th>Current</th><th>Left</th><th style="text-align:left">Progress</th><th class="hideS">XP/day</th><th>Est. finish</th><th></th></tr></thead><tbody>'+(h||'<tr><td colspan="7" class="dim">No goals yet. Add one below.</td></tr>')+'</tbody></table></div>'
+    +'<form id="gform"><select id="gsk" aria-label="Skill"><option value="-1">Total XP</option>'+SK.map((s,i)=>'<option value="'+i+'">'+cap(s)+'</option>').join('')+'</select><input id="gxp" aria-label="Target XP" placeholder="e.g. 200m" inputmode="decimal"><button type="submit">Add goal</button></form>'
+    +'<div class="gnote">XP/day is your average over the last 30 days; the finish date assumes you keep that pace. Goals are saved in this browser. Type targets like 50m, 1.5b or 13,034,431.</div>';
 }
 function bosses(D){
   if(view!=='bosses'&&view!=='raids')return;const tb=document.querySelector('#btbl tbody'),isR=view==='raids';document.getElementById('bH').textContent=isR?'Raid':'Boss';
@@ -228,8 +255,10 @@ document.addEventListener('click',e=>{
   const p=e.target.closest('[data-p]');if(p){win=null;period=p.dataset.p;if(view==='current')view='track';render();return}
   const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
   if(e.target.id==='recH'&&view==='track'){const open=!tblEl.classList.toggle('norec');try{localStorage.setItem('satxp_rec',open?'1':'0')}catch(e){}render();return}
+  const gd=e.target.closest('[data-gdel]');if(gd){goals.splice(+gd.dataset.gdel,1);saveG();render();return}
   const r=e.target.closest('#tbl tr[data-i]');if(r){skill=+r.dataset.i;render();return}
   if(e.target.id==='upd')update(false)});
+document.addEventListener('submit',e=>{if(e.target.id!=='gform')return;e.preventDefault();const i=+document.getElementById('gsk').value,x=parseXP(document.getElementById('gxp').value);if(!(x>0)){document.getElementById('gxp').style.borderColor='#ff2a2a';return}goals.push([i,x]);saveG();render()});
 const ro=new ResizeObserver(draw);ro.observe(svg);
 const API='https://api.wiseoldman.net/v2/players/satellite';
 function toRow(s){return [Math.round(new Date(s.createdAt)/1000),...SK.map(k=>Math.max(0,s.data.skills[k]?s.data.skills[k].experience:0))]}

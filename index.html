@@ -249,9 +249,9 @@ function parseCSV(s){const out=[];let row=[],f='',q=false;for(let i=0;i<s.length
 async function loadCA(){if(caBusy)return;caBusy=true;caErr='';
   try{const [r]=await Promise.all([fetch('https://docs.google.com/spreadsheets/d/'+CA_SHEET+'/gviz/tq?tqx=out:csv&gid=0&t='+Date.now()),loadDone()]);if(!r.ok)throw new Error('sheet returned '+r.status);
     CA=parseCSV(await r.text()).filter(c=>CA_T.includes(c[5])).map(c=>({sheet:/^true$/i.test(c[0].trim()),boss:c[2],type:c[3],task:c[4],tier:c[5],desc:c[6]||'',id:c[2]+'|'+c[4]}));
-    if(ghTok()){const miss=CA.filter(x=>caDone[x.id]&&!x.sheet);if(miss.length){miss.forEach(x=>x.sheet=true);syncSheet(miss.map(x=>({boss:x.boss,task:x.task,done:true})))}}}
+    if(ghTok()){const want={};CA.forEach(x=>{if(x.sheet)want[x.id]=1});if(Object.keys(want).sort().join('\n')!==Object.keys(caDone).sort().join('\n')){caDone=want;queueSave()}}}
   catch(e){caErr=e.message}caBusy=false;if(view==='cas')casRender()}
-const caIsDone=r=>r.sheet||!!caDone[r.id];
+const caIsDone=r=>r.sheet; // the Google Sheet is the source of truth for ticks
 function casRender(){
   if(view!=='cas')return;const el=document.getElementById('cas');
   if(!CA){el.innerHTML='<div class="t1">Combat Achievements</div><p class="dim">'+(caErr?'Could not load your sheet ('+esc(caErr)+'). <button class="upd" data-careload>Try again</button>':'Loading your sheet\u2026')+'</p>';if(!caErr)loadCA();return}

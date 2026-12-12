@@ -97,7 +97,8 @@ tr:nth-child(even) td{background:#1e1e1e}
 #hist .hmm{font-weight:normal;font-size:11px;color:#aaa;height:15px}#hist .hm i{display:block;width:11px;height:11px;border-radius:2px}
 #hist .hml{display:flex;gap:3px;align-items:center;font-weight:normal;font-size:12px;color:#aaa;margin-top:6px}#hist .hml i{display:inline-block;width:11px;height:11px;border-radius:2px}
 #hist .otd li{margin-bottom:6px;font-weight:normal}#hist .otd b{color:#f5deb3}#hist ul.otd{padding-left:18px}
-#hist .pvm{margin-top:3px;color:#ccc}#hist .pvm .k{color:#f5deb3}#hist tr.yb2 td{padding-top:0;border-top:0;font-weight:normal;color:#ccc}#hist tr.yb2 td .k{color:#f5deb3}
+#hist .odn{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px}#hist .odn button,#hist .odn input{background:#2e2e2e;color:#f5deb3;border:1px solid #444;font:inherit;font-size:13px;padding:3px 8px;min-height:28px;cursor:pointer;color-scheme:dark}#hist .odn button:disabled{opacity:.4;cursor:default}
+#hist .pvm{margin-top:3px;color:#ccc}#hist .pvm .k{color:#f5deb3}#hist tr.yb2 td{white-space:normal;padding-top:0;border-top:0;font-weight:normal;color:#ccc}#hist tr.yb2 td .k{color:#f5deb3}
 #cas{display:none}.vca #cas{display:block}.vca #tw1,.vca #fig,.vca #info{display:none}.vca .top{grid-template-columns:minmax(0,1fr)}
 #cas .t1{font-size:18px;margin-bottom:6px}#cas .bar.big{width:180px;height:14px}
 #cas .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -225,7 +226,7 @@ function render(){
   if(!D&&live==='on')loadGained();
 }
 // ---- History tab: milestones, heatmap, year in review, on this day ----
-let hYear=null,YB={},ybBusy=false;
+let otdDay=null,hYear=null,YB={},ybBusy=false;
 const dkey=t=>new Date(t*1000).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fdk=k=>{const [y,m,d]=k.split('-');return MON[+m-1]+' '+(+d)+', '+y};
@@ -280,15 +281,15 @@ function histRender(){
       +(b&&b.n?'<tr class="yb2"><td></td><td colspan="4" class="l" style="text-align:left">PvM: <b class="k">'+fmt(b.n)+'</b> kills \u2014 '+pvmTxt(b,3)+'</td></tr>':'')}).join('')+'</tbody></table></div>'
     +'<div class="sub" style="margin-top:4px">Boss kills come from Wise Old Man, which starts in June 2021.</div>';
   // on this day
-  const today=dkey(Date.now()/1000),[ty,tm,td]=today.split('-'),obNeed=[];let otd='';
-  for(let n=1;n<=10;n++){const k=(+ty-n)+'-'+tm+'-'+td;if(k<keys[0])break;const r=dm.get(k);
+  const today=dkey(Date.now()/1000),cy=+today.slice(0,4),sel=otdDay||today,[,tm,td]=sel.split('-'),obNeed=[];let otd='';
+  for(let y=cy;y>=+keys[0].slice(0,4);y--){const k=y+'-'+tm+'-'+td,n=cy-y;if(k>=today||k<keys[0]||new Date(Date.UTC(y,+tm-1,+td)).getUTCDate()!==+td)continue;const r=dm.get(k);
     const ob=k>='2021-06-01'?OB[k]:null;if(k>='2021-06-01'&&!ob)obNeed.push(k);const pv=ob&&ob.n?'<div class="pvm">PvM: '+pvmTxt(ob,4)+'</div>':'';
-    if(!r){otd+='<li><b>'+n+' year'+(n>1?'s':'')+' ago</b> ('+esc(fdk(k))+'): <span class="dim">no XP check that day</span>'+pv+'</li>';continue}
+    if(!r){otd+='<li><b>'+(n?n+' year'+(n>1?'s':'')+' ago':'This year')+'</b> ('+esc(fdk(k))+'): <span class="dim">no XP check that day</span>'+pv+'</li>';continue}
     const pi=keys.indexOf(k)-1,p=pi>=0?dm.get(keys[pi]):rows[0],g=SK.map((_,i)=>[i,r[i+1]-p[i+1]]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),tg=tot(r)-tot(p);
-    otd+='<li><b>'+n+' year'+(n>1?'s':'')+' ago</b> ('+esc(fdk(k))+'): '+(tg>0?'<span style="color:#3c3">+'+fmt(tg)+' XP</span> \u2014 '+g.slice(0,3).map(([i,v])=>'<img class="ic" alt="" src="'+ICON(i)+'">'+cap(SK[i])+' +'+kfmt(v)).join(', '):'<span class="dim">no XP gained</span>')+pv+'</li>'}
+    otd+='<li><b>'+(n?n+' year'+(n>1?'s':'')+' ago':'This year')+'</b> ('+esc(fdk(k))+'): '+(tg>0?'<span style="color:#3c3">+'+fmt(tg)+' XP</span> \u2014 '+g.slice(0,3).map(([i,v])=>'<img class="ic" alt="" src="'+ICON(i)+'">'+cap(SK[i])+' +'+kfmt(v)).join(', '):'<span class="dim">no XP gained</span>')+pv+'</li>'}
   if(obNeed.length&&live==='on')loadOB(obNeed);
-  const hO='<h3>On this day</h3><div class="sub">What you gained on '+esc(MON[+tm-1]+' '+(+td))+' in past years.</div><ul class="otd">'+(otd||'<li class="dim">Nothing yet.</li>')+'</ul>';
-  const h=hO+hY+hA+hM;
+  const hO='<h3>On this day</h3><div class="odn"><button data-od="-1" title="Previous day">\u2039 Prev</button><input type="date" id="odp" value="'+sel+'" max="'+today+'"><button data-od="1" title="Next day"'+(sel>=today?' disabled':'')+'>Next \u203A</button>'+(sel!==today?'<button data-od="0">Today</button>':'')+'</div><div class="sub">What you gained on '+esc(MON[+tm-1]+' '+(+td))+' in past years.</div><ul class="otd">'+(otd||'<li class="dim">Nothing yet.</li>')+'</ul>';
+  const h=hO+hA+hY+hM;
   el.innerHTML=h;
 }
 // ---- Combat Achievements (reads Tyler's Google Sheet live) ----
@@ -419,12 +420,14 @@ fig.addEventListener('pointermove',e=>{if(!pts.length)return;const rc=svg.getBou
 fig.addEventListener('pointerleave',()=>{tip.style.display='none';const c=document.getElementById('hc');if(c)c.style.display='none'});
 const tblEl=document.getElementById('tbl');
 try{if(localStorage.getItem('satxp_rec')==='1')tblEl.classList.remove('norec')}catch(e){}
+document.addEventListener('change',e=>{if(e.target.id==='odp'&&e.target.value){const t=dkey(Date.now()/1000);otdDay=e.target.value>=t?null:e.target.value;histRender()}});
 document.addEventListener('click',e=>{
   const rc=e.target.closest('[data-rec]');if(rc){e.preventDefault();const w=+rc.dataset.rec,r=REC[w][0];win={w,s:r[1]-RW[w][1],e:r[1]};period=['day','week','month','year'][w];view='track';render();window.scrollTo({top:0,behavior:'smooth'});return}
   const p=e.target.closest('[data-p]');if(p){win=null;period=p.dataset.p;if(view==='current')view='track';render();return}
   const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
   if(e.target.id==='recH'&&view==='track'){const open=!tblEl.classList.toggle('norec');try{localStorage.setItem('satxp_rec',open?'1':'0')}catch(e){}render();return}
   const hy=e.target.closest('[data-hy]');if(hy){hYear=+hy.dataset.hy;histRender();return}
+  const od=e.target.closest('[data-od]');if(od){const t=dkey(Date.now()/1000),c=otdDay||t,d=+od.dataset.od;if(!d)otdDay=null;else{const [y,m,dd]=c.split('-').map(Number),nk=new Date(Date.UTC(y,m-1,dd+d)).toISOString().slice(0,10);otdDay=nk>=t?null:nk}histRender();return}
   const ct=e.target.closest('[data-ct]');if(ct){caSt.tier=caSt.tier===ct.dataset.ct?'':ct.dataset.ct;casRender();return}
   const cg=e.target.closest('[data-cg]');if(cg){caSt.closed[cg.dataset.cg]=!caSt.closed[cg.dataset.cg];casRender();return}
   if(e.target.closest('[data-careload]')){CA=null;caErr='';loadCA();casRender();return}

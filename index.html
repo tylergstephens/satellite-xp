@@ -97,6 +97,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 #hist .hmm{font-weight:normal;font-size:11px;color:#aaa;height:15px}#hist .hm i{display:block;width:11px;height:11px;border-radius:2px}
 #hist .hml{display:flex;gap:3px;align-items:center;font-weight:normal;font-size:12px;color:#aaa;margin-top:6px}#hist .hml i{display:inline-block;width:11px;height:11px;border-radius:2px}
 #hist .otd li{margin-bottom:6px;font-weight:normal}#hist .otd b{color:#f5deb3}#hist ul.otd{padding-left:18px}
+#hist .pvm{margin-top:3px;color:#ccc}#hist .pvm .k{color:#f5deb3}#hist tr.yb2 td{padding-top:0;border-top:0;font-weight:normal;color:#ccc}#hist tr.yb2 td .k{color:#f5deb3}
 #cas{display:none}.vca #cas{display:block}.vca #tw1,.vca #fig,.vca #info{display:none}.vca .top{grid-template-columns:minmax(0,1fr)}
 #cas .t1{font-size:18px;margin-bottom:6px}#cas .bar.big{width:180px;height:14px}
 #cas .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -245,8 +246,15 @@ function years(){
     let bm=[-1,0];for(let m=0;m<12;m++){const v=tot(base(etStart(y,m+1)))-tot(base(etStart(y,m)));if(v>bm[1])bm=[m,v]}
     out.push({y,xp:tot(e)-tot(s),lv:tlv(e,lvl)-tlv(s,lvl),top,topXp:g[top],bm})}
   return out}
+const bname=k=>k.split('_').map((w,i)=>i&&(w==='of'||w==='the')?w:cap(w)).join(' ');
+async function bGain(a,b){const r=await fetch(API+'/gained?startDate='+new Date(a*1000).toISOString()+'&endDate='+new Date(Math.min(b*1000,Date.now()+6e4)).toISOString());if(!r.ok)throw 0;
+  const B=(await r.json()).data.bosses,L=[];let n=0;for(const k in B){const v=B[k].kills.gained;if(v>0){n+=v;L.push([k,v])}}return {n,top:L.sort((x,y)=>y[1]-x[1])}}
+const pvmTxt=(o,m)=>!o?'<span class="dim">\u2026</span>':o.nd?'<span class="dim">not tracked that day</span>':o.err?'<span class="dim">unavailable</span>':!o.n?'<span class="dim">no boss kills</span>':o.top.slice(0,m).map(([k,v])=>'<img class="ic" alt="" src="'+BICON(k)+'">'+esc(bname(k))+' <span class="k">'+fmt(v)+'</span>').join(', ')+(o.top.length>m?' <span class="dim">+'+(o.top.length-m)+' more</span>':'');
+const etMid=k=>{const [y,m,d]=k.split('-').map(Number);let t=Date.UTC(y,m-1,d,4)/1000;if(dkey(t)!==k)t+=3600;return t};
+let OB={},obBusy=false;
+async function loadOB(ks){if(obBusy)return;obBusy=true;for(const k of ks){if(OB[k])continue;try{const [y,m,d]=k.split('-').map(Number),a=etMid(k),b=etMid(new Date(Date.UTC(y,m-1,d+1)).toISOString().slice(0,10));const sr=await fetch(API+'/snapshots?startDate='+new Date(a*1000).toISOString()+'&endDate='+new Date(b*1000).toISOString());if(!sr.ok)throw 0;OB[k]=(await sr.json()).length<2?{nd:1}:await bGain(a,b)}catch(e){OB[k]={err:1}}if(view==='history')histRender()}obBusy=false}
 async function loadYB(){if(ybBusy)return;ybBusy=true;const ly=+dkey(Date.now()/1000).slice(0,4);
-  for(let y=2021;y<=ly;y++){if(YB[y])continue;try{const r=await fetch(API+'/gained?startDate='+new Date(etStart(y,0)*1000).toISOString()+'&endDate='+new Date(Math.min(etStart(y+1,0)*1000,Date.now()+6e4)).toISOString());if(!r.ok)throw 0;const B=(await r.json()).data.bosses;let n=0,tb=['',0];for(const k in B){const v=B[k].kills.gained;if(v>0){n+=v;if(v>tb[1])tb=[k,v]}}YB[y]={n,tb}}catch(e){YB[y]={err:1}}if(view==='history')histRender()}
+  for(let y=2021;y<=ly;y++){if(YB[y])continue;try{YB[y]=await bGain(etStart(y,0),etStart(y+1,0))}catch(e){YB[y]={err:1}}if(view==='history')histRender()}
   ybBusy=false}
 function histRender(){
   if(view!=='history')return;const el=document.getElementById('hist'),dm=dayMap(),keys=[...dm.keys()].sort();
@@ -267,15 +275,18 @@ function histRender(){
     +(Y<2021?'<div class="sub" style="margin-top:4px">Early years had fewer checks, so one day can hold several days of XP.</div>':'');
   // year in review
   const YR=years();if(!ybBusy&&live==='on'&&Object.keys(YB).length<YR.filter(x=>x.y>=2021).length)loadYB();
-  const hY='<h3>Year in review</h3><div class="tw"><table style="width:100%"><thead><tr><th style="text-align:left">Year</th><th>XP gained</th><th class="hideS">Levels</th><th style="text-align:left">Top skill</th><th class="hideS" style="text-align:left">Best month</th><th>Boss kills</th><th class="hideS" style="text-align:left">Top boss</th></tr></thead><tbody>'
-    +YR.slice().reverse().map(o=>{const b=o.y<2021?null:YB[o.y];return '<tr><td>'+o.y+'</td><td class="'+green(o.xp,6e8)+'">'+(o.xp>0?'+':'')+fmt(o.xp)+'</td><td class="hideS">'+(o.lv>0?'+'+o.lv:'0')+'</td><td class="l"><img class="ic" alt="" src="'+ICON(o.top)+'">'+cap(SK[o.top])+' <span class="dim">+'+kfmt(o.topXp)+'</span></td><td class="l hideS">'+(o.bm[0]>=0?MON[o.bm[0]]+' <span class="dim">+'+kfmt(o.bm[1])+'</span>':'\u2013')+'</td><td>'+(o.y<2021?'<span class="dim">\u2013</span>':!b?'<span class="dim">\u2026</span>':b.err?'<span class="dim">\u2013</span>':fmt(b.n))+'</td><td class="l hideS">'+(b&&!b.err&&b.tb[1]?'<img class="ic" alt="" src="'+BICON(b.tb[0])+'">'+esc(b.tb[0].split('_').map(w=>w==='of'||w==='the'?w:cap(w)).join(' '))+' <span class="dim">'+fmt(b.tb[1])+'</span>':'<span class="dim">\u2013</span>')+'</td></tr>'}).join('')+'</tbody></table></div>'
+  const hY='<h3>Year in review</h3><div class="tw"><table style="width:100%"><thead><tr><th style="text-align:left">Year</th><th>XP gained</th><th class="hideS">Levels</th><th style="text-align:left">Top skill</th><th class="hideS" style="text-align:left">Best month</th></tr></thead><tbody>'
+    +YR.slice().reverse().map(o=>{const b=o.y<2021?null:YB[o.y];return '<tr><td>'+o.y+'</td><td class="'+green(o.xp,6e8)+'">'+(o.xp>0?'+':'')+fmt(o.xp)+'</td><td class="hideS">'+(o.lv>0?'+'+o.lv:'0')+'</td><td class="l"><img class="ic" alt="" src="'+ICON(o.top)+'">'+cap(SK[o.top])+' <span class="dim">+'+kfmt(o.topXp)+'</span></td><td class="l hideS">'+(o.bm[0]>=0?MON[o.bm[0]]+' <span class="dim">+'+kfmt(o.bm[1])+'</span>':'\u2013')+'</td></tr>'
+      +(b&&b.n?'<tr class="yb2"><td></td><td colspan="4" class="l" style="text-align:left">PvM: <b class="k">'+fmt(b.n)+'</b> kills \u2014 '+pvmTxt(b,3)+'</td></tr>':'')}).join('')+'</tbody></table></div>'
     +'<div class="sub" style="margin-top:4px">Boss kills come from Wise Old Man, which starts in June 2021.</div>';
   // on this day
-  const today=dkey(Date.now()/1000),[ty,tm,td]=today.split('-');let otd='';
+  const today=dkey(Date.now()/1000),[ty,tm,td]=today.split('-'),obNeed=[];let otd='';
   for(let n=1;n<=10;n++){const k=(+ty-n)+'-'+tm+'-'+td;if(k<keys[0])break;const r=dm.get(k);
-    if(!r){otd+='<li><b>'+n+' year'+(n>1?'s':'')+' ago</b> ('+esc(fdk(k))+'): <span class="dim">no check that day</span></li>';continue}
+    const ob=k>='2021-06-01'?OB[k]:null;if(k>='2021-06-01'&&!ob)obNeed.push(k);const pv=ob&&ob.n?'<div class="pvm">PvM: '+pvmTxt(ob,4)+'</div>':'';
+    if(!r){otd+='<li><b>'+n+' year'+(n>1?'s':'')+' ago</b> ('+esc(fdk(k))+'): <span class="dim">no XP check that day</span>'+pv+'</li>';continue}
     const pi=keys.indexOf(k)-1,p=pi>=0?dm.get(keys[pi]):rows[0],g=SK.map((_,i)=>[i,r[i+1]-p[i+1]]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),tg=tot(r)-tot(p);
-    otd+='<li><b>'+n+' year'+(n>1?'s':'')+' ago</b> ('+esc(fdk(k))+'): '+(tg>0?'<span style="color:#3c3">+'+fmt(tg)+' XP</span> \u2014 '+g.slice(0,3).map(([i,v])=>'<img class="ic" alt="" src="'+ICON(i)+'">'+cap(SK[i])+' +'+kfmt(v)).join(', '):'<span class="dim">no XP gained</span>')+'</li>'}
+    otd+='<li><b>'+n+' year'+(n>1?'s':'')+' ago</b> ('+esc(fdk(k))+'): '+(tg>0?'<span style="color:#3c3">+'+fmt(tg)+' XP</span> \u2014 '+g.slice(0,3).map(([i,v])=>'<img class="ic" alt="" src="'+ICON(i)+'">'+cap(SK[i])+' +'+kfmt(v)).join(', '):'<span class="dim">no XP gained</span>')+pv+'</li>'}
+  if(obNeed.length&&live==='on')loadOB(obNeed);
   const hO='<h3>On this day</h3><div class="sub">What you gained on '+esc(MON[+tm-1]+' '+(+td))+' in past years.</div><ul class="otd">'+(otd||'<li class="dim">Nothing yet.</li>')+'</ul>';
   const h=hO+hY+hA+hM;
   el.innerHTML=h;

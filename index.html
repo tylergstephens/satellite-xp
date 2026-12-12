@@ -118,8 +118,8 @@ tr:nth-child(even) td{background:#1e1e1e}
 <li class="lk"><button data-v="cas">Combat Achievements</button></li>
 <li class="lk"><button data-v="goals">Goals</button></li>
 <li class="lk"><button data-v="current">Current</button></li>
-<li class="lk"><a href="https://wiseoldman.net/players/satellite">Wise Old Man</a></li>
-<li class="lk"><a href="https://secure.runescape.com/m=hiscore_oldschool/hiscorepersonal?user1=Satellite">Hiscores Page</a></li>
+<li class="lk"><a target="_blank" rel="noopener" href="https://wiseoldman.net/players/satellite">Wise Old Man</a></li>
+<li class="lk"><a target="_blank" rel="noopener" href="https://secure.runescape.com/m=hiscore_oldschool/hiscorepersonal?user1=Satellite">Hiscores Page</a></li>
 </ul></div>
 <div><h3>Other Statistics &amp; Data</h3><ul id="dat"></ul></div>
 <div><h3>Names</h3><ul><li>Ownyouall6 <span class="dim">(Aug 2016 – Dec 2026)</span></li><li>Satellite <span class="dim">(Dec 4, 2026 on)</span></li></ul></div>
@@ -130,7 +130,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 .foot{font-weight:normal;color:#999;font-size:12px;padding:6px 16px 18px}
 .foot a{color:#bbb;text-decoration:underline}
 </style>
-<div class="foot">History from Crystal Math Labs: Aug 2016 to Dec 3, 2026 as Ownyouall6, then as Satellite. Live updates, rank, EHP and EHB from <a href="https://wiseoldman.net/players/satellite">Wise Old Man</a>, which reads the official OSRS hiscores. Records are the biggest gain in any rolling day, week, month or year in the saved data; early years had fewer checks. Today resets at midnight Eastern.</div>
+<div class="foot">History from Crystal Math Labs: Aug 2016 to Dec 3, 2026 as Ownyouall6, then as Satellite. Live updates, rank, EHP and EHB from <a target="_blank" rel="noopener" href="https://wiseoldman.net/players/satellite">Wise Old Man</a>, which reads the official OSRS hiscores. Records are the biggest gain in any rolling day, week, month or year in the saved data; early years had fewer checks. Today resets at midnight Eastern.</div>
 </div>
 
 <script>
@@ -240,7 +240,7 @@ function casRender(){
     +'<div class="chips">'+chips+'</div>'
     +'<div class="f"><input type="search" id="caq" placeholder="Search tasks, bosses\u2026" value="'+esc(s.q)+'" aria-label="Search"><select id="caty" aria-label="Type"><option value="">All types</option>'+types.map(x=>'<option'+(s.type===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select><label><input type="checkbox" id="cahd"'+(s.hide?' checked':'')+'> Hide completed</label></div>'
     +(body||'<p class="dim">No tasks match.</p>')
-    +'<div class="src">Tasks come live from <a href="https://docs.google.com/spreadsheets/d/'+CA_SHEET+'/edit">your Google Sheet</a> \u2014 add or remove rows there and they show up here. Boxes ticked in the sheet count as done; boxes ticked here are saved in this browser. <button data-careload>Reload sheet</button></div>';
+    +'<div class="src">Tasks come live from <a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/'+CA_SHEET+'/edit">your Google Sheet</a> \u2014 add or remove rows there and they show up here. Boxes ticked in the sheet count as done; boxes ticked here are saved in this browser. <button data-careload>Reload sheet</button></div>';
   if(qFocus){const i=document.getElementById('caq');i.focus();i.setSelectionRange(qPos,qPos)}
 }
 document.addEventListener('change',e=>{const c=e.target.closest('[data-cd]');if(c){if(c.checked)caDone[c.dataset.cd]=1;else delete caDone[c.dataset.cd];try{localStorage.setItem('satxp_ca_done',JSON.stringify(caDone))}catch(_){}casRender();return}

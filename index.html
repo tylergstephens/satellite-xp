@@ -32,7 +32,7 @@ a{color:#f5deb3;text-decoration:none}a:hover{text-decoration:underline}
 <div class="head">
 <svg class="flask" viewBox="0 0 38 42" aria-hidden="true"><path d="M14 3h10v12l10 20c1.5 3-.5 5-3.5 5h-23C4.5 40 2.5 38 4 35l10-20z" fill="#e8e8e8"/><path d="M8.5 27h21l4 8c1 2-.3 3.5-2.5 3.5H7c-2.2 0-3.5-1.5-2.5-3.5z" fill="#3366cc"/><circle cx="16" cy="32" r="1.6" fill="#9cf"/><circle cx="22" cy="29.5" r="1.1" fill="#9cf"/><rect x="12" y="1" width="14" height="3" rx="1" fill="#bbb"/></svg>
 <h1>Satellite XP Tracker</h1></div>
-<div class="nav"><button data-v="track" class="on">Track</button><button data-v="bosses">Bosses</button><button data-v="raids">Raids</button><button data-v="goals">Goals</button><button data-v="current">Current</button><span class="r">OSRS</span></div>
+<div class="nav"><button data-v="track" class="on">Track</button><button data-v="bosses">Bosses</button><button data-v="raids">Raids</button><button data-v="cas">CAs</button><button data-v="goals">Goals</button><button data-v="current">Current</button><span class="r">OSRS</span></div>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px;padding:14px 12px 8px 16px}
@@ -66,6 +66,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 <div class="tw" id="tw1"><table id="tbl" class="norec"><thead><tr><th>Skill</th><th>XP</th><th>Rank</th><th>Level</th><th>EHP</th><th id="recH" title="Show or hide records">R</th></tr></thead><tbody></tbody></table></div>
 <div class="boss" id="bosses"><div class="tw"><table id="btbl"><thead><tr><th id="bH">Boss</th><th>Kills</th><th>Gained</th><th>Rank</th><th class="hideS">+/-</th><th>EHB</th></tr></thead><tbody></tbody></table></div></div>
 <div id="goals"></div>
+<div id="cas"></div>
 <div class="info" id="info"></div>
 </div>
 
@@ -85,6 +86,23 @@ tr:nth-child(even) td{background:#1e1e1e}
 #gform input{width:120px}#gform button{background:#3c3;color:#000;border:0;font:inherit;padding:6px 12px;cursor:pointer;min-height:32px}
 .gdel{background:none;border:0;color:#888;cursor:pointer;font:inherit;padding:0 4px;min-height:26px}.gdel:hover{color:#ff2a2a}.gmv{font-size:11px}.gmv:hover{color:#3c3}
 .gnote{font-weight:normal;color:#aaa;font-size:12px;margin-top:6px}
+#cas{display:none}.vca #cas{display:block}.vca #tw1,.vca #fig,.vca #info{display:none}.vca .top{grid-template-columns:minmax(0,1fr)}
+#cas .t1{font-size:18px;margin-bottom:6px}#cas .bar.big{width:180px;height:14px}
+#cas .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#cas .chip{border:1px solid transparent;border-radius:3px;padding:4px 8px;font:inherit;font-size:13px;cursor:pointer;min-height:30px}#cas .chip.on{border-color:#fff}
+#cas .f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:normal;margin-bottom:6px}
+#cas .f input[type=search],#cas .f select{background:#111;color:#fff;border:1px solid #555;font:inherit;font-weight:normal;font-size:15px;padding:5px 7px;min-height:32px}#cas .f input[type=search]{width:220px}
+#cas .cagh{display:flex;align-items:center;gap:6px;width:100%;background:#2e2e2e;border:0;color:#f5deb3;font:inherit;padding:5px 8px;margin-top:6px;cursor:pointer;text-align:left;min-height:32px}
+#cas .car{color:#888;width:10px}#cas .cac{margin-left:auto;color:#fff;font-weight:normal}
+#cas table.cat{border-collapse:separate;border-spacing:0 2px;width:100%;table-layout:fixed}
+#cas table.cat td{text-align:left;white-space:normal;vertical-align:top;padding:4px 7px}
+#cas table.cat td:nth-child(1){width:30px}#cas table.cat td:nth-child(2){width:30%;color:#f5deb3}#cas table.cat td:nth-child(3){width:92px;font-weight:normal;color:#bbb}#cas table.cat td:nth-child(4){width:104px}
+#cas .cds{font-weight:normal;color:#ccc}
+#cas .pill{display:inline-block;border-radius:3px;padding:1px 7px;font-size:12px;white-space:nowrap}
+#cas tr.cdone td{opacity:.45}#cas tr.cdone td:nth-child(2){text-decoration:line-through}
+#cas input[type=checkbox]{width:18px;height:18px;accent-color:#3c3;cursor:pointer;margin:1px 0 0}
+#cas .src{font-weight:normal;color:#aaa;font-size:12px;margin-top:10px}#cas .src a{color:#bbb;text-decoration:underline}#cas .src button{background:none;border:0;color:#3c3;font:inherit;cursor:pointer;padding:0;text-decoration:underline}
+@media(max-width:560px){#cas table.cat td:nth-child(3){display:none}#cas table.cat td:nth-child(2){width:40%}#cas table.cat td:nth-child(4){width:92px}}
 @media(max-width:520px){.fig{height:300px}}
 </style>
 <div class="fig" id="fig"><svg id="g"></svg><div class="tip" id="tip"></div></div>
@@ -97,6 +115,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 <li class="lk"><button data-v="track">Track</button></li>
 <li class="lk"><button data-v="bosses">Bosses</button></li>
 <li class="lk"><button data-v="raids">Raids</button></li>
+<li class="lk"><button data-v="cas">Combat Achievements</button></li>
 <li class="lk"><button data-v="goals">Goals</button></li>
 <li class="lk"><button data-v="current">Current</button></li>
 <li class="lk"><a href="https://wiseoldman.net/players/satellite">Wise Old Man</a></li>
@@ -187,9 +206,46 @@ function render(){
   document.querySelectorAll('.nav [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===view));
   document.querySelector('.main').classList.toggle('vb',view==='bosses'||view==='raids');
   document.querySelector('.main').classList.toggle('vgo',view==='goals');goalsRender();
+  document.querySelector('.main').classList.toggle('vca',view==='cas');casRender();
   bosses(D);draw();
   if(!D&&live==='on')loadGained();
 }
+// ---- Combat Achievements (reads Tyler's Google Sheet live) ----
+const CA_SHEET='1Ahtft9eBgv13Yzoa6orJDu91zYcckPFyXirk75Ke_d0';
+const CA_T=['Easy','Medium','Hard','Elite','Master','Grandmaster'],CA_P={Easy:1,Medium:2,Hard:3,Elite:4,Master:5,Grandmaster:6};
+const CA_C={Easy:['#3a3a3a','#e0e0e0'],Medium:['#1f3d2a','#9be3b0'],Hard:['#4a3b12','#ffd27a'],Elite:['#1d3557','#9ec5ff'],Master:['#3d2456','#d7b4ff'],Grandmaster:['#5c1f1f','#ff9e9e']};
+const CA_I={'Chambers of Xeric: CM':'Chambers_of_Xeric_Challenge_Mode_icon.png','Corrupted Hunllef':'Youngllef.png','Crystalline Hunllef':'Youngllef.png','Fortis Colosseum':'Sol_Heredit_icon.png','Theatre of Blood':"Lil'_Zik.png",'Theatre of Blood: Hard Mode':"Lil'_Zik.png",'Tombs of Amascut':"Tumeken's_guardian.png",'Tombs of Amascut: Expert Mode':'Tombs_of_Amascut_-_Expert_Mode_icon.png',"TzHaar-Ket-Rak's Challenges":'TzTok-Jad_icon.png','The Mad Angel':'Mad_Angel_icon.png'};
+let CA=null,caBusy=false,caErr='',caDone={};try{caDone=JSON.parse(localStorage.getItem('satxp_ca_done')||'{}')}catch(e){}
+const caSt={q:'',tier:'',type:'',hide:false,closed:{}};
+function parseCSV(s){const out=[];let row=[],f='',q=false;for(let i=0;i<s.length;i++){const ch=s[i];if(q){if(ch=='"'){if(s[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'){row.push(f);out.push(row);row=[];f=''}else if(ch!='\r')f+=ch}if(f||row.length){row.push(f);out.push(row)}return out}
+async function loadCA(){if(caBusy)return;caBusy=true;caErr='';
+  try{const r=await fetch('https://docs.google.com/spreadsheets/d/'+CA_SHEET+'/gviz/tq?tqx=out:csv&gid=0&t='+Date.now());if(!r.ok)throw new Error('sheet returned '+r.status);
+    CA=parseCSV(await r.text()).filter(c=>CA_T.includes(c[5])).map(c=>({sheet:/^true$/i.test(c[0].trim()),boss:c[2],type:c[3],task:c[4],tier:c[5],desc:c[6]||'',id:c[2]+'|'+c[4]}))}
+  catch(e){caErr=e.message}caBusy=false;if(view==='cas')casRender()}
+const caIsDone=r=>r.sheet||!!caDone[r.id];
+function casRender(){
+  if(view!=='cas')return;const el=document.getElementById('cas');
+  if(!CA){el.innerHTML='<div class="t1">Combat Achievements</div><p class="dim">'+(caErr?'Could not load your sheet ('+esc(caErr)+'). <button class="upd" data-careload>Try again</button>':'Loading your sheet\u2026')+'</p>';if(!caErr)loadCA();return}
+  const rowsCA=CA,n=rowsCA.length,dn=rowsCA.filter(caIsDone),pt=rowsCA.reduce((a,r)=>a+CA_P[r.tier],0),pd=dn.reduce((a,r)=>a+CA_P[r.tier],0),s=caSt;
+  const vis=rowsCA.filter(r=>(!s.tier||r.tier===s.tier)&&(!s.type||r.type===s.type)&&(!s.hide||!caIsDone(r))&&(!s.q||(r.task+' '+r.boss+' '+r.desc).toLowerCase().includes(s.q)));
+  const groups=[];for(const r of vis){let g=groups[groups.length-1];if(!g||g.boss!==r.boss){g={boss:r.boss,items:[]};groups.push(g)}g.items.push(r)}
+  const types=[...new Set(rowsCA.map(r=>r.type))].sort();
+  const chips=CA_T.filter(t=>rowsCA.some(r=>r.tier===t)).map(t=>{const all=rowsCA.filter(r=>r.tier===t);return '<button class="chip'+(s.tier===t?' on':'')+'" data-ct="'+t+'" style="background:'+CA_C[t][0]+';color:'+CA_C[t][1]+'">'+t+' <b>'+all.filter(caIsDone).length+'/'+all.length+'</b></button>'}).join('');
+  const body=groups.map(g=>{const all=rowsCA.filter(r=>r.boss===g.boss),gd=all.filter(caIsDone).length,cl=s.closed[g.boss];
+    return '<button class="cagh" data-cg="'+esc(g.boss)+'"><span class="car">'+(cl?'\u25B8':'\u25BE')+'</span><img class="ic" alt="" src="https://oldschool.runescape.wiki/images/'+esc(CA_I[g.boss]||g.boss.replace(/ /g,'_')+'_icon.png')+'" onerror="this.style.visibility=\'hidden\'">'+esc(g.boss)+'<span class="cac">'+gd+' / '+all.length+'</span><span class="bar"><span style="width:'+(gd/all.length*100)+'%"></span></span></button>'
+      +(cl?'':'<table class="cat"><tbody>'+g.items.map(r=>{const d=caIsDone(r);return '<tr class="'+(d?'cdone':'')+'"><td><input type="checkbox" data-cd="'+esc(r.id)+'"'+(d?' checked':'')+(r.sheet?' disabled title="Marked done in your sheet"':'')+' aria-label="Done"></td><td>'+esc(r.task)+'</td><td>'+esc(r.type)+'</td><td><span class="pill" style="background:'+CA_C[r.tier][0]+';color:'+CA_C[r.tier][1]+'">'+r.tier+'</span></td><td class="cds">'+esc(r.desc)+'</td></tr>'}).join('')+'</tbody></table>')}).join('');
+  const qFocus=document.activeElement&&document.activeElement.id==='caq',qPos=qFocus?document.activeElement.selectionStart:0;
+  el.innerHTML='<div class="t1">Combat Achievements <span class="dim">(remaining tasks)</span></div>'
+    +'<div style="font-weight:normal"><span class="bar big"><span style="width:'+(dn.length/n*100).toFixed(2)+'%"></span></span>'+dn.length+' / '+n+' done ('+Math.round(dn.length/n*100)+'%) &nbsp;\u00B7&nbsp; '+pd+' / '+pt+' points</div>'
+    +'<div class="chips">'+chips+'</div>'
+    +'<div class="f"><input type="search" id="caq" placeholder="Search tasks, bosses\u2026" value="'+esc(s.q)+'" aria-label="Search"><select id="caty" aria-label="Type"><option value="">All types</option>'+types.map(x=>'<option'+(s.type===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select><label><input type="checkbox" id="cahd"'+(s.hide?' checked':'')+'> Hide completed</label></div>'
+    +(body||'<p class="dim">No tasks match.</p>')
+    +'<div class="src">Tasks come live from <a href="https://docs.google.com/spreadsheets/d/'+CA_SHEET+'/edit">your Google Sheet</a> \u2014 add or remove rows there and they show up here. Boxes ticked in the sheet count as done; boxes ticked here are saved in this browser. <button data-careload>Reload sheet</button></div>';
+  if(qFocus){const i=document.getElementById('caq');i.focus();i.setSelectionRange(qPos,qPos)}
+}
+document.addEventListener('change',e=>{const c=e.target.closest('[data-cd]');if(c){if(c.checked)caDone[c.dataset.cd]=1;else delete caDone[c.dataset.cd];try{localStorage.setItem('satxp_ca_done',JSON.stringify(caDone))}catch(_){}casRender();return}
+  if(e.target.id==='caty'){caSt.type=e.target.value;casRender()}if(e.target.id==='cahd'){caSt.hide=e.target.checked;casRender()}});
+document.addEventListener('input',e=>{if(e.target.id==='caq'){caSt.q=e.target.value.toLowerCase();casRender()}});
 const GL='satxp_goals_v1';let goals=null;try{goals=JSON.parse(localStorage.getItem(GL)||'null')}catch(e){}
 if(!Array.isArray(goals))goals=[[9,200e6],[-1,2e9],[0,100e6],[1,100e6],[6,100e6]];
 const saveG=()=>{try{localStorage.setItem(GL,JSON.stringify(goals))}catch(e){}};
@@ -256,6 +312,9 @@ document.addEventListener('click',e=>{
   const p=e.target.closest('[data-p]');if(p){win=null;period=p.dataset.p;if(view==='current')view='track';render();return}
   const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
   if(e.target.id==='recH'&&view==='track'){const open=!tblEl.classList.toggle('norec');try{localStorage.setItem('satxp_rec',open?'1':'0')}catch(e){}render();return}
+  const ct=e.target.closest('[data-ct]');if(ct){caSt.tier=caSt.tier===ct.dataset.ct?'':ct.dataset.ct;casRender();return}
+  const cg=e.target.closest('[data-cg]');if(cg){caSt.closed[cg.dataset.cg]=!caSt.closed[cg.dataset.cg];casRender();return}
+  if(e.target.closest('[data-careload]')){CA=null;caErr='';loadCA();casRender();return}
   const gm=e.target.closest('[data-gmv]');if(gm){const [a,d]=gm.dataset.gmv.split(':').map(Number),b=a+d;if(b>=0&&b<goals.length){[goals[a],goals[b]]=[goals[b],goals[a]];saveG();render()}return}
   const gd=e.target.closest('[data-gdel]');if(gd){goals.splice(+gd.dataset.gdel,1);saveG();render();return}
   const r=e.target.closest('#tbl tr[data-i]');if(r){skill=+r.dataset.i;render();return}

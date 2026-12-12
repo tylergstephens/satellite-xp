@@ -32,7 +32,7 @@ a{color:#f5deb3;text-decoration:none}a:hover{text-decoration:underline}
 <div class="head">
 <svg class="flask" viewBox="0 0 38 42" aria-hidden="true"><path d="M14 3h10v12l10 20c1.5 3-.5 5-3.5 5h-23C4.5 40 2.5 38 4 35l10-20z" fill="#e8e8e8"/><path d="M8.5 27h21l4 8c1 2-.3 3.5-2.5 3.5H7c-2.2 0-3.5-1.5-2.5-3.5z" fill="#3366cc"/><circle cx="16" cy="32" r="1.6" fill="#9cf"/><circle cx="22" cy="29.5" r="1.1" fill="#9cf"/><rect x="12" y="1" width="14" height="3" rx="1" fill="#bbb"/></svg>
 <h1>Satellite XP Tracker</h1></div>
-<div class="nav"><button data-v="track" class="on">Track</button><button data-v="bosses">Bosses</button><button data-v="raids">Raids</button><button data-v="cas">CAs</button><button data-v="goals">Goals</button><button data-v="current">Current</button><span class="r">OSRS</span></div>
+<div class="nav"><button data-v="track" class="on">Track</button><button data-v="bosses">Bosses</button><button data-v="raids">Raids</button><button data-v="cas">CAs</button><button data-v="goals">Goals</button><button data-v="history">History</button><button data-v="current">Current</button><span class="r">OSRS</span></div>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px;padding:14px 12px 8px 16px}
@@ -67,6 +67,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 <div class="boss" id="bosses"><div class="tw"><table id="btbl"><thead><tr><th id="bH">Boss</th><th>Kills</th><th>Gained</th><th>Rank</th><th class="hideS">+/-</th><th>EHB</th></tr></thead><tbody></tbody></table></div></div>
 <div id="goals"></div>
 <div id="cas"></div>
+<div id="hist"></div>
 <div class="info" id="info"></div>
 </div>
 
@@ -86,6 +87,16 @@ tr:nth-child(even) td{background:#1e1e1e}
 #gform input{width:120px}#gform button{background:#3c3;color:#000;border:0;font:inherit;padding:6px 12px;cursor:pointer;min-height:32px}
 .gdel{background:none;border:0;color:#888;cursor:pointer;font:inherit;padding:0 4px;min-height:26px}.gdel:hover{color:#ff2a2a}.gmv{font-size:11px}.gmv:hover{color:#3c3}
 .gnote{font-weight:normal;color:#aaa;font-size:12px;margin-top:6px}
+#hist{display:none}.vhi #hist{display:block}.vhi #tw1,.vhi #fig,.vhi #info{display:none}.vhi .top{grid-template-columns:minmax(0,1fr)}
+#hist h3{font-size:16px;margin:18px 0 6px}#hist h3:first-child{margin-top:0}#hist .sub{font-weight:normal;color:#aaa;font-size:12px;margin:-2px 0 8px}
+#hist td{text-align:right}#hist td:first-child,#hist td.l{text-align:left}#hist td.l{color:#f5deb3}
+#hist .msl{max-height:360px;overflow:auto;border:1px solid #333}
+#hist .yb{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}#hist .yb button{background:#2e2e2e;color:#f5deb3;border:1px solid transparent;font:inherit;font-size:13px;padding:3px 8px;cursor:pointer;min-height:28px}#hist .yb button.on{border-color:#fff;color:#fff}
+#hist .hmw{overflow-x:auto;padding-bottom:4px}
+#hist .hmm,#hist .hm{display:grid;grid-template-columns:repeat(54,11px);gap:2px}#hist .hm{grid-template-rows:repeat(7,11px)}
+#hist .hmm{font-weight:normal;font-size:11px;color:#aaa;height:15px}#hist .hm i{display:block;width:11px;height:11px;border-radius:2px}
+#hist .hml{display:flex;gap:3px;align-items:center;font-weight:normal;font-size:12px;color:#aaa;margin-top:6px}#hist .hml i{display:inline-block;width:11px;height:11px;border-radius:2px}
+#hist .otd li{margin-bottom:6px;font-weight:normal}#hist .otd b{color:#f5deb3}#hist ul.otd{padding-left:18px}
 #cas{display:none}.vca #cas{display:block}.vca #tw1,.vca #fig,.vca #info{display:none}.vca .top{grid-template-columns:minmax(0,1fr)}
 #cas .t1{font-size:18px;margin-bottom:6px}#cas .bar.big{width:180px;height:14px}
 #cas .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -117,6 +128,7 @@ tr:nth-child(even) td{background:#1e1e1e}
 <li class="lk"><button data-v="raids">Raids</button></li>
 <li class="lk"><button data-v="cas">Combat Achievements</button></li>
 <li class="lk"><button data-v="goals">Goals</button></li>
+<li class="lk"><button data-v="history">History</button></li>
 <li class="lk"><button data-v="current">Current</button></li>
 <li class="lk"><a target="_blank" rel="noopener" href="https://wiseoldman.net/players/satellite">Wise Old Man</a></li>
 <li class="lk"><a target="_blank" rel="noopener" href="https://secure.runescape.com/m=hiscore_oldschool/hiscorepersonal?user1=Satellite">Hiscores Page</a></li>
@@ -207,8 +219,66 @@ function render(){
   document.querySelector('.main').classList.toggle('vb',view==='bosses'||view==='raids');
   document.querySelector('.main').classList.toggle('vgo',view==='goals');goalsRender();
   document.querySelector('.main').classList.toggle('vca',view==='cas');casRender();
+  document.querySelector('.main').classList.toggle('vhi',view==='history');histRender();
   bosses(D);draw();
   if(!D&&live==='on')loadGained();
+}
+// ---- History tab: milestones, heatmap, year in review, on this day ----
+let hYear=null,YB={},ybBusy=false;
+const dkey=t=>new Date(t*1000).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fdk=k=>{const [y,m,d]=k.split('-');return MON[+m-1]+' '+(+d)+', '+y};
+const etStart=(y,m)=>Date.UTC(y,m,1,5)/1000; // ~midnight Eastern
+const kfmt=n=>n>=1e6?+(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':fmt(n);
+function dayMap(){const m=new Map();for(const r of rows)m.set(dkey(r[0]),r);return m}
+function milestones(){
+  const out=[],X99=XPT[98];
+  for(let i=0;i<SK.length;i++){let a=false;for(const r of rows){const x=r[i+1];if(!a&&x>=X99){out.push([r[0],i,'99 '+cap(SK[i]),r===rows[0]]);a=true}if(x>=2e8){out.push([r[0],i,'200M '+cap(SK[i]),r===rows[0]]);break}}}
+  const TT=[1e8,2.5e8,5e8,7.5e8,1e9,1.25e9,1.5e9,1.75e9,2e9];let k=0;
+  for(const r of rows){const s=tot(r);while(k<TT.length&&s>=TT[k]){out.push([r[0],-1,short(TT[k])+' total XP',r===rows[0]]);k++}if(k>=TT.length)break}
+  for(const r of rows)if(r.slice(1).every(x=>x>=X99)){out.push([r[0],-1,'Maxed \u2014 every skill 99',r===rows[0]]);break}
+  return out.sort((a,b)=>a[0]-b[0]);
+}
+function years(){
+  const fy=+dkey(rows[0][0]).slice(0,4),ly=+dkey(rows[rows.length-1][0]).slice(0,4),out=[];
+  for(let y=fy;y<=ly;y++){const s=base(etStart(y,0)),e=base(etStart(y+1,0)),g=SK.map((_,i)=>e[i+1]-s[i+1]),top=g.indexOf(Math.max(...g));
+    let bm=[-1,0];for(let m=0;m<12;m++){const v=tot(base(etStart(y,m+1)))-tot(base(etStart(y,m)));if(v>bm[1])bm=[m,v]}
+    out.push({y,xp:tot(e)-tot(s),lv:tlv(e,lvl)-tlv(s,lvl),top,topXp:g[top],bm})}
+  return out}
+async function loadYB(){if(ybBusy)return;ybBusy=true;const ly=+dkey(Date.now()/1000).slice(0,4);
+  for(let y=2021;y<=ly;y++){if(YB[y])continue;try{const r=await fetch(API+'/gained?startDate='+new Date(etStart(y,0)*1000).toISOString()+'&endDate='+new Date(Math.min(etStart(y+1,0)*1000,Date.now()+6e4)).toISOString());if(!r.ok)throw 0;const B=(await r.json()).data.bosses;let n=0,tb=['',0];for(const k in B){const v=B[k].kills.gained;if(v>0){n+=v;if(v>tb[1])tb=[k,v]}}YB[y]={n,tb}}catch(e){YB[y]={err:1}}if(view==='history')histRender()}
+  ybBusy=false}
+function histRender(){
+  if(view!=='history')return;const el=document.getElementById('hist'),dm=dayMap(),keys=[...dm.keys()].sort();
+  const gain={};for(let i=1;i<keys.length;i++)gain[keys[i]]=tot(dm.get(keys[i]))-tot(dm.get(keys[i-1]));
+  // milestones
+  const ms=milestones();let hM='<h3>Milestones</h3><div class="sub">Dated by the first check at or past each mark. '+ms.length+' milestones since tracking began.</div><div class="msl"><table style="width:100%"><tbody>'
+    +ms.slice().reverse().map(([t,i,txt,first])=>'<tr><td style="width:130px">'+(first?'by ':'')+esc(fdk(dkey(t)))+'</td><td class="l"><img class="ic" alt="" src="'+ICON(i)+'">'+esc(txt)+'</td></tr>').join('')+'</tbody></table></div>';
+  // heatmap
+  const yrs=[...new Set(keys.map(k=>+k.slice(0,4)))];if(!hYear||!yrs.includes(hYear))hYear=yrs[yrs.length-1];
+  const Y=hYear,dow0=new Date(Date.UTC(Y,0,1)).getUTCDay(),nd=(Y%4===0&&Y%100!==0)||Y%400===0?366:365,vals=[];
+  for(let d=0;d<nd;d++){const k=new Date(Date.UTC(Y,0,1+d)).toISOString().slice(0,10);vals.push([k,Math.max(0,gain[k]||0)])}
+  const nz=vals.map(v=>v[1]).filter(v=>v>0).sort((a,b)=>a-b),q=p=>nz.length?nz[Math.floor(p*(nz.length-1))]:0,th=[q(.25),q(.5),q(.75)],HC=['#2a2a2a','#0e4429','#006d32','#26a641','#39d353'];
+  const lv=v=>v<=0?0:v<=th[0]?1:v<=th[1]?2:v<=th[2]?3:4,best=vals.reduce((a,b)=>b[1]>a[1]?b:a,['',0]);
+  let cells='',mons='';vals.forEach(([k,v],d)=>{const c=Math.floor((d+dow0)/7)+1,r=(d+dow0)%7+1;cells+='<i style="grid-column:'+c+';grid-row:'+r+';background:'+HC[lv(v)]+'" title="'+fdk(k)+': '+(v>0?'+'+fmt(v)+' XP':'no XP')+'"></i>';if(k.endsWith('-01'))mons+='<span style="grid-column:'+c+'/span 4">'+MON[+k.slice(5,7)-1]+'</span>'});
+  const hA='<h3>Activity</h3><div class="yb">'+yrs.map(y=>'<button data-hy="'+y+'"'+(y===Y?' class="on"':'')+'>'+y+'</button>').join('')+'</div>'
+    +'<div class="hmw"><div class="hmm">'+mons+'</div><div class="hm">'+cells+'</div></div>'
+    +'<div class="hml">Less '+HC.map(c=>'<i style="background:'+c+'"></i>').join('')+' More &nbsp;\u00B7&nbsp; '+nz.length+' active days, '+fmt(nz.reduce((a,b)=>a+b,0))+' XP'+(best[1]?' \u00B7 best day '+esc(fdk(best[0]))+' (+'+fmt(best[1])+')':'')+'</div>'
+    +(Y<2021?'<div class="sub" style="margin-top:4px">Early years had fewer checks, so one day can hold several days of XP.</div>':'');
+  // year in review
+  const YR=years();if(!ybBusy&&live==='on'&&Object.keys(YB).length<YR.filter(x=>x.y>=2021).length)loadYB();
+  const hY='<h3>Year in review</h3><div class="tw"><table style="width:100%"><thead><tr><th style="text-align:left">Year</th><th>XP gained</th><th class="hideS">Levels</th><th style="text-align:left">Top skill</th><th class="hideS" style="text-align:left">Best month</th><th>Boss kills</th><th class="hideS" style="text-align:left">Top boss</th></tr></thead><tbody>'
+    +YR.slice().reverse().map(o=>{const b=o.y<2021?null:YB[o.y];return '<tr><td>'+o.y+'</td><td class="'+green(o.xp,6e8)+'">'+(o.xp>0?'+':'')+fmt(o.xp)+'</td><td class="hideS">'+(o.lv>0?'+'+o.lv:'0')+'</td><td class="l"><img class="ic" alt="" src="'+ICON(o.top)+'">'+cap(SK[o.top])+' <span class="dim">+'+kfmt(o.topXp)+'</span></td><td class="l hideS">'+(o.bm[0]>=0?MON[o.bm[0]]+' <span class="dim">+'+kfmt(o.bm[1])+'</span>':'\u2013')+'</td><td>'+(o.y<2021?'<span class="dim">\u2013</span>':!b?'<span class="dim">\u2026</span>':b.err?'<span class="dim">\u2013</span>':fmt(b.n))+'</td><td class="l hideS">'+(b&&!b.err&&b.tb[1]?'<img class="ic" alt="" src="'+BICON(b.tb[0])+'">'+esc(b.tb[0].split('_').map(w=>w==='of'||w==='the'?w:cap(w)).join(' '))+' <span class="dim">'+fmt(b.tb[1])+'</span>':'<span class="dim">\u2013</span>')+'</td></tr>'}).join('')+'</tbody></table></div>'
+    +'<div class="sub" style="margin-top:4px">Boss kills come from Wise Old Man, which starts in June 2021.</div>';
+  // on this day
+  const today=dkey(Date.now()/1000),[ty,tm,td]=today.split('-');let otd='';
+  for(let n=1;n<=10;n++){const k=(+ty-n)+'-'+tm+'-'+td;if(k<keys[0])break;const r=dm.get(k);
+    if(!r){otd+='<li><b>'+n+' year'+(n>1?'s':'')+' ago</b> ('+esc(fdk(k))+'): <span class="dim">no check that day</span></li>';continue}
+    const pi=keys.indexOf(k)-1,p=pi>=0?dm.get(keys[pi]):rows[0],g=SK.map((_,i)=>[i,r[i+1]-p[i+1]]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),tg=tot(r)-tot(p);
+    otd+='<li><b>'+n+' year'+(n>1?'s':'')+' ago</b> ('+esc(fdk(k))+'): '+(tg>0?'<span style="color:#3c3">+'+fmt(tg)+' XP</span> \u2014 '+g.slice(0,3).map(([i,v])=>'<img class="ic" alt="" src="'+ICON(i)+'">'+cap(SK[i])+' +'+kfmt(v)).join(', '):'<span class="dim">no XP gained</span>')+'</li>'}
+  const hO='<h3>On this day</h3><div class="sub">What you gained on '+esc(MON[+tm-1]+' '+(+td))+' in past years.</div><ul class="otd">'+(otd||'<li class="dim">Nothing yet.</li>')+'</ul>';
+  const h=hO+hY+hA+hM;
+  el.innerHTML=h;
 }
 // ---- Combat Achievements (reads Tyler's Google Sheet live) ----
 const CA_SHEET='1Ahtft9eBgv13Yzoa6orJDu91zYcckPFyXirk75Ke_d0';
@@ -343,6 +413,7 @@ document.addEventListener('click',e=>{
   const p=e.target.closest('[data-p]');if(p){win=null;period=p.dataset.p;if(view==='current')view='track';render();return}
   const v=e.target.closest('[data-v]');if(v){view=v.dataset.v;render();return}
   if(e.target.id==='recH'&&view==='track'){const open=!tblEl.classList.toggle('norec');try{localStorage.setItem('satxp_rec',open?'1':'0')}catch(e){}render();return}
+  const hy=e.target.closest('[data-hy]');if(hy){hYear=+hy.dataset.hy;histRender();return}
   const ct=e.target.closest('[data-ct]');if(ct){caSt.tier=caSt.tier===ct.dataset.ct?'':ct.dataset.ct;casRender();return}
   const cg=e.target.closest('[data-cg]');if(cg){caSt.closed[cg.dataset.cg]=!caSt.closed[cg.dataset.cg];casRender();return}
   if(e.target.closest('[data-careload]')){CA=null;caErr='';loadCA();casRender();return}

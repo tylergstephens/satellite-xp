@@ -226,7 +226,10 @@ function render(){
   if(!D&&live==='on')loadGained();
 }
 // ---- History tab: milestones, heatmap, year in review, on this day ----
-let otdDay=null,hYear=null,YB={},ybBusy=false;
+let otdDay=null,hYear=null,YB={},ybBusy=false,ybDone=false;
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}},lsSet=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}};
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+YB=lsGet('satxp_yb');
 const dkey=t=>new Date(t*1000).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fdk=k=>{const [y,m,d]=k.split('-');return MON[+m-1]+' '+(+d)+', '+y};
@@ -252,11 +255,11 @@ async function bGain(a,b){const r=await fetch(API+'/gained?startDate='+new Date(
   const B=(await r.json()).data.bosses,L=[];let n=0;for(const k in B){const v=B[k].kills.gained;if(v>0){n+=v;L.push([k,v])}}return {n,top:L.sort((x,y)=>y[1]-x[1])}}
 const pvmTxt=(o,m)=>!o?'<span class="dim">\u2026</span>':o.nd?'<span class="dim">not tracked that day</span>':o.err?'<span class="dim">unavailable</span>':!o.n?'<span class="dim">no boss kills</span>':o.top.slice(0,m).map(([k,v])=>'<img class="ic" alt="" src="'+BICON(k)+'">'+esc(bname(k))+' <span class="k">'+fmt(v)+'</span>').join(', ')+(o.top.length>m?' <span class="dim">+'+(o.top.length-m)+' more</span>':'');
 const etMid=k=>{const [y,m,d]=k.split('-').map(Number);let t=Date.UTC(y,m-1,d,4)/1000;if(dkey(t)!==k)t+=3600;return t};
-let OB={},obBusy=false;
-async function loadOB(ks){if(obBusy)return;obBusy=true;for(const k of ks){if(OB[k])continue;try{const [y,m,d]=k.split('-').map(Number),a=etMid(k),b=etMid(new Date(Date.UTC(y,m-1,d+1)).toISOString().slice(0,10));const sr=await fetch(API+'/snapshots?startDate='+new Date(a*1000).toISOString()+'&endDate='+new Date(b*1000).toISOString());if(!sr.ok)throw 0;OB[k]=(await sr.json()).length<2?{nd:1}:await bGain(a,b)}catch(e){OB[k]={err:1}}if(view==='history')histRender()}obBusy=false}
+let OB=lsGet('satxp_ob'),obBusy=false;
+async function loadOB(ks){if(obBusy)return;obBusy=true;for(const k of ks){if(OB[k])continue;try{const [y,m,d]=k.split('-').map(Number),a=etMid(k),b=etMid(new Date(Date.UTC(y,m-1,d+1)).toISOString().slice(0,10));const sr=await fetch(API+'/snapshots?startDate='+new Date(a*1000).toISOString()+'&endDate='+new Date(b*1000).toISOString());if(!sr.ok)throw 0;OB[k]=(await sr.json()).length<2?{nd:1}:await bGain(a,b);lsSet('satxp_ob',Object.fromEntries(Object.entries(OB).filter(([,v])=>!v.err)))}catch(e){OB[k]={err:1}}if(view==='history')histRender();await nap(2500)}obBusy=false}
 async function loadYB(){if(ybBusy)return;ybBusy=true;const ly=+dkey(Date.now()/1000).slice(0,4);
-  for(let y=2021;y<=ly;y++){if(YB[y])continue;try{YB[y]=await bGain(etStart(y,0),etStart(y+1,0))}catch(e){YB[y]={err:1}}if(view==='history')histRender()}
-  ybBusy=false}
+  for(let y=2021;y<=ly;y++){if(YB[y]&&!YB[y].err&&(y<ly||YB[y].fresh))continue;try{YB[y]=await bGain(etStart(y,0),etStart(y+1,0));const c={};for(const k in YB)if(+k<ly&&!YB[k].err)c[k]=YB[k];lsSet('satxp_yb',c);if(y===ly)YB[y].fresh=1}catch(e){YB[y]={err:1}}if(view==='history')histRender();await nap(2500)}
+  ybBusy=false;ybDone=true}
 function histRender(){
   if(view!=='history')return;const el=document.getElementById('hist'),dm=dayMap(),keys=[...dm.keys()].sort();
   const gain={};for(let i=1;i<keys.length;i++)gain[keys[i]]=tot(dm.get(keys[i]))-tot(dm.get(keys[i-1]));
@@ -275,7 +278,7 @@ function histRender(){
     +'<div class="hml">Less '+HC.map(c=>'<i style="background:'+c+'"></i>').join('')+' More &nbsp;\u00B7&nbsp; '+nz.length+' active days, '+fmt(nz.reduce((a,b)=>a+b,0))+' XP'+(best[1]?' \u00B7 best day '+esc(fdk(best[0]))+' (+'+fmt(best[1])+')':'')+'</div>'
     +(Y<2021?'<div class="sub" style="margin-top:4px">Early years had fewer checks, so one day can hold several days of XP.</div>':'');
   // year in review
-  const YR=years();if(!ybBusy&&live==='on'&&Object.keys(YB).length<YR.filter(x=>x.y>=2021).length)loadYB();
+  const YR=years();if(!ybBusy&&!ybDone&&live==='on'&&YR.some(x=>x.y>=2021&&(!YB[x.y]||(x.y===YR[YR.length-1].y&&!YB[x.y].fresh))))loadYB();
   const hY='<h3>Year in review</h3><div class="tw"><table style="width:100%"><thead><tr><th style="text-align:left">Year</th><th>XP gained</th><th class="hideS">Levels</th><th style="text-align:left">Top skill</th><th class="hideS" style="text-align:left">Best month</th></tr></thead><tbody>'
     +YR.slice().reverse().map(o=>{const b=o.y<2021?null:YB[o.y];return '<tr><td>'+o.y+'</td><td class="'+green(o.xp,6e8)+'">'+(o.xp>0?'+':'')+fmt(o.xp)+'</td><td class="hideS">'+(o.lv>0?'+'+o.lv:'0')+'</td><td class="l"><img class="ic" alt="" src="'+ICON(o.top)+'">'+cap(SK[o.top])+' <span class="dim">+'+kfmt(o.topXp)+'</span></td><td class="l hideS">'+(o.bm[0]>=0?MON[o.bm[0]]+' <span class="dim">+'+kfmt(o.bm[1])+'</span>':'\u2013')+'</td></tr>'
       +(b&&b.n?'<tr class="yb2"><td></td><td colspan="4" class="l" style="text-align:left">PvM: <b class="k">'+fmt(b.n)+'</b> kills \u2014 '+pvmTxt(b,3)+'</td></tr>':'')}).join('')+'</tbody></table></div>'
@@ -460,8 +463,11 @@ async function start(){
   try{const c=JSON.parse(localStorage.getItem(LS)||'null');if(Array.isArray(c))merge(c)}catch(e){}
   loadDone().then(()=>{if(view==='goals'||view==='cas')render()});
   note.innerHTML='Loaded '+fmt(rows.length)+' data points. Checking Wise Old Man…';render();
-  try{const n=await pull();live='on';note.innerHTML='<b>Live.</b> Pulled '+n+' new data point'+(n===1?'':'s')+' from Wise Old Man.'}
-  catch(e){live='off';note.innerHTML='<b>Saved data</b> through '+esc(dstr(rows[rows.length-1][0]))+'. Could not reach Wise Old Man, so live updates, rank and EHP are off.'}
+  for(let tries=0;;tries++){
+    try{const n=await pull();live='on';note.innerHTML='<b>Live.</b> Pulled '+n+' new data point'+(n===1?'':'s')+' from Wise Old Man.';break}
+    catch(e){live='off';const busy=/429/.test(e.message);
+      if(tries>=5){note.innerHTML='<b>Saved data</b> through '+esc(dstr(rows[rows.length-1][0]))+'. Could not reach Wise Old Man, so live updates, rank and EHP are off. <a href="#" onclick="location.reload();return false">Try again</a>';break}
+      const wait=busy?20:10;note.innerHTML='<b>Saved data</b> through '+esc(dstr(rows[rows.length-1][0]))+'. Wise Old Man is '+(busy?'busy (too many requests)':'not responding')+', retrying in '+wait+'s\u2026';render();await nap(wait*1000)}}
   render();
   if(live==='on')update(true); // ask Wise Old Man to re-check the hiscores every time the page opens
 }
